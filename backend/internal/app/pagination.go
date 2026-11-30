@@ -6,7 +6,7 @@ import (
 	"strconv"
 )
 
-func eventPageOptions(w http.ResponseWriter, r *http.Request) (events.PageOptions, bool) {
+func listPageOptions(w http.ResponseWriter, r *http.Request) (events.PageOptions, bool) {
 	options := events.PageOptions{Page: 1, Limit: events.DefaultPageSize}
 	query := r.URL.Query()
 	for _, field := range []struct {
