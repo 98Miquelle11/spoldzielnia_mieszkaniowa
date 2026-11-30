@@ -11,7 +11,7 @@ import (
 )
 
 func (a *App) listAdminEvents(w http.ResponseWriter, r *http.Request) {
-	options, ok := eventPageOptions(w, r)
+	options, ok := listPageOptions(w, r)
 	if !ok {
 		return
 	}
