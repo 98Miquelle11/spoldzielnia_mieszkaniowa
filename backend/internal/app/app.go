@@ -17,6 +17,7 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
+	"mirmilowo/backend/internal/accounts"
 	"mirmilowo/backend/internal/events"
 )
 
@@ -31,6 +32,7 @@ type App struct {
 
 type errorResponse struct {
 	Error  string            `json:"error"`
+	Code   string            `json:"code,omitempty"`
 	Fields map[string]string `json:"fields,omitempty"`
 }
 
@@ -39,7 +41,7 @@ func New(db *sql.DB, origin string, secure bool) *App {
 	// aby również wtedy wykonać porównanie bcrypt.
 	hash, err := bcrypt.GenerateFromPassword(
 		[]byte("not-a-user-password"),
-		12,
+		accounts.PasswordCost,
 	)
 	if err != nil {
 		panic(err)
@@ -62,6 +64,7 @@ func (a *App) Handler() http.Handler {
 
 	// Logowanie i sesje.
 	mux.HandleFunc("GET /api/auth/me", a.me)
+	mux.HandleFunc("POST /api/auth/register", a.mutation(a.register))
 	mux.HandleFunc(
 		"POST /api/auth/login",
 		a.mutation(a.login),
@@ -70,6 +73,10 @@ func (a *App) Handler() http.Handler {
 		"POST /api/auth/logout",
 		a.mutation(a.logout),
 	)
+
+	admin := []string{accounts.RoleAdmin}
+	mux.HandleFunc("GET /api/admin/users", a.RequireRole(admin, a.listResidentAccounts))
+	mux.HandleFunc("PATCH /api/admin/users/{id}/status", a.mutation(a.RequireRole(admin, a.decideResidentAccount)))
 
 	// Publiczne wydarzenia.
 	mux.HandleFunc(
@@ -84,30 +91,30 @@ func (a *App) Handler() http.Handler {
 	// Wszystkie operacje administracyjne wymagają roli admin.
 	mux.HandleFunc(
 		"GET /api/admin/events",
-		a.RequireRole([]string{"admin"}, a.listAdminEvents),
+		a.RequireRole(admin, a.listAdminEvents),
 	)
 	mux.HandleFunc(
 		"GET /api/admin/events/{id}",
-		a.RequireRole([]string{"admin"}, a.getAdminEvent),
+		a.RequireRole(admin, a.getAdminEvent),
 	)
 
 	// Zapisy wymagają dodatkowo zgodnego Origin i JSON.
 	mux.HandleFunc(
 		"POST /api/admin/events",
 		a.mutation(
-			a.RequireRole([]string{"admin"}, a.createAdminEvent),
+			a.RequireRole(admin, a.createAdminEvent),
 		),
 	)
 	mux.HandleFunc(
 		"PUT /api/admin/events/{id}",
 		a.mutation(
-			a.RequireRole([]string{"admin"}, a.updateAdminEvent),
+			a.RequireRole(admin, a.updateAdminEvent),
 		),
 	)
 	mux.HandleFunc(
 		"DELETE /api/admin/events/{id}",
 		a.mutation(
-			a.RequireRole([]string{"admin"}, a.deleteAdminEvent),
+			a.RequireRole(admin, a.deleteAdminEvent),
 		),
 	)
 
@@ -116,6 +123,10 @@ func (a *App) Handler() http.Handler {
 
 // mutation chroni operacje zmieniające dane.
 func (a *App) mutation(next http.HandlerFunc) http.HandlerFunc {
+	return a.requireOrigin(requireMediaType("application/json", next))
+}
+
+func (a *App) requireOrigin(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if a.Origin == "" || r.Header.Get("Origin") != a.Origin {
 			fail(
@@ -125,16 +136,15 @@ func (a *App) mutation(next http.HandlerFunc) http.HandlerFunc {
 			)
 			return
 		}
+		next(w, r)
+	}
+}
 
-		mediaType, _, err := mime.ParseMediaType(
-			r.Header.Get("Content-Type"),
-		)
-		if err != nil || mediaType != "application/json" {
-			fail(
-				w,
-				http.StatusUnsupportedMediaType,
-				"Wymagany Content-Type: application/json.",
-			)
+func requireMediaType(expected string, next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+		if err != nil || mediaType != expected {
+			fail(w, http.StatusUnsupportedMediaType, "Wymagany Content-Type: "+expected+".")
 			return
 		}
 
@@ -157,6 +167,10 @@ func fail(w http.ResponseWriter, status int, message string) {
 	writeJSON(w, status, errorResponse{
 		Error: message,
 	})
+}
+
+func failWithCode(w http.ResponseWriter, status int, code, message string) {
+	writeJSON(w, status, errorResponse{Error: message, Code: code})
 }
 
 func (a *App) dbError(w http.ResponseWriter, r *http.Request, err error) {
