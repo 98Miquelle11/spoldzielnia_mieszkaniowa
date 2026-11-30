@@ -15,7 +15,7 @@ func (a *App) listPublishedEvents(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, "Nieprawidłowy filtr. Dozwolone wartości period: upcoming lub past.")
 		return
 	}
-	options, ok := eventPageOptions(w, r)
+	options, ok := listPageOptions(w, r)
 	if !ok {
 		return
 	}
