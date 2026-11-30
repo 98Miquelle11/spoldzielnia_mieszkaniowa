@@ -5,26 +5,26 @@ import (
 	"flag"
 	"fmt"
 	"log"
-	"net/mail"
 	"os"
 	"strings"
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
 	"golang.org/x/term"
+
+	"mirmilowo/backend/internal/accounts"
 	"mirmilowo/backend/internal/database"
 )
 
 func main() {
 	email := flag.String("email", "", "Adres e-mail konta")
-	role := flag.String("role", "mieszkaniec", "mieszkaniec albo admin")
+	role := flag.String("role", accounts.RoleResident, "mieszkaniec albo admin")
 	flag.Parse()
 	*email = strings.TrimSpace(*email)
-	parsed, err := mail.ParseAddress(*email)
-	if err != nil || parsed.Address != *email || len(*email) > 254 {
+	if !accounts.ValidEmail(*email) {
 		log.Fatal("Podaj poprawny adres e-mail przez -email")
 	}
-	if *role != "admin" && *role != "mieszkaniec" {
+	if *role != accounts.RoleAdmin && *role != accounts.RoleResident {
 		log.Fatal("Rola: admin albo mieszkaniec")
 	}
 	fmt.Fprint(os.Stderr, "Hasło (12–72 bajty, wpisywane niewidocznie): ")
@@ -33,10 +33,10 @@ func main() {
 	if err != nil {
 		log.Fatal("Uruchom polecenie w interaktywnym terminalu: ", err)
 	}
-	if len(password) < 12 || len(password) > 72 {
+	if len(password) < accounts.MinPasswordBytes || len(password) > accounts.MaxPasswordBytes {
 		log.Fatal("Hasło musi zawierać 12–72 bajty")
 	}
-	hash, err := bcrypt.GenerateFromPassword(password, 12)
+	hash, err := bcrypt.GenerateFromPassword(password, accounts.PasswordCost)
 	clear(password)
 	if err != nil {
 		log.Fatal(err)
@@ -49,7 +49,8 @@ func main() {
 	}
 	defer db.Close()
 	// Deliberately no upsert: rerunning cannot silently replace a password or role.
-	if _, err = db.ExecContext(ctx, "INSERT INTO users (email, password_hash, role) VALUES (?, ?, ?)", *email, string(hash), *role); err != nil {
+	if _, err = db.ExecContext(ctx, "INSERT INTO users (email, password_hash, role, status) VALUES (?, ?, ?, ?)",
+		*email, string(hash), *role, accounts.StatusActive); err != nil {
 		log.Fatal("Nie utworzono konta (sprawdź m.in. czy e-mail już istnieje): ", err)
 	}
 	fmt.Printf("Utworzono konto %s (%s).\n", *email, *role)
