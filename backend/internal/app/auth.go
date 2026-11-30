@@ -8,11 +8,13 @@ import (
 	"encoding/hex"
 	"errors"
 	"net/http"
-	"net/mail"
+	"slices"
 	"strings"
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
+
+	"mirmilowo/backend/internal/accounts"
 )
 
 const cookieName = "mirmilowo_session"
@@ -22,6 +24,13 @@ type User struct {
 	ID    uint64 `json:"id"`
 	Email string `json:"email"`
 	Role  string `json:"role"`
+}
+
+type sessionUserKey struct{}
+
+func AuthenticatedUser(r *http.Request) (User, bool) {
+	user, ok := r.Context().Value(sessionUserKey{}).(User)
+	return user, ok
 }
 
 func tokenHash(token string) string {
@@ -53,7 +62,11 @@ func (a *App) currentUser(w http.ResponseWriter, r *http.Request) (*User, error)
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 	defer cancel()
 	var user User
-	err := a.DB.QueryRowContext(ctx, `SELECT u.id, u.email, u.role FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > UTC_TIMESTAMP(6)`, tokenHash(token)).Scan(&user.ID, &user.Email, &user.Role)
+	err := a.DB.QueryRowContext(ctx, `
+		SELECT u.id, u.email, u.role
+		FROM sessions s JOIN users u ON u.id = s.user_id
+		WHERE s.token_hash = ? AND s.expires_at > UTC_TIMESTAMP(6) AND u.status = 'active'`,
+		tokenHash(token)).Scan(&user.ID, &user.Email, &user.Role)
 	if errors.Is(err, sql.ErrNoRows) {
 		a.setCookie(w, "", -1)
 		return nil, nil
@@ -82,36 +95,38 @@ func (a *App) RequireRole(roles []string, next http.HandlerFunc) http.HandlerFun
 			fail(w, 401, "Zaloguj się ponownie.")
 			return
 		}
-		for _, role := range roles {
-			if user.Role == role {
-				next(w, r)
-				return
-			}
+		if !slices.Contains(roles, user.Role) {
+			fail(w, http.StatusForbidden, "Brak uprawnień do tej operacji.")
+			return
 		}
-		fail(w, 403, "Brak uprawnień administratora.")
+		ctx := context.WithValue(r.Context(), sessionUserKey{}, *user)
+		next(w, r.WithContext(ctx))
 	}
 }
+
+type credentials struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+}
+
 func (a *App) login(w http.ResponseWriter, r *http.Request) {
-	var input struct {
-		Email    string `json:"email"`
-		Password string `json:"password"`
-	}
+	var input credentials
 	r.Body = http.MaxBytesReader(w, r.Body, 4096)
 	if err := decodeStrictJSON(r.Body, &input); err != nil {
 		fail(w, 400, "Nieprawidłowe dane logowania.")
 		return
 	}
 	input.Email = strings.TrimSpace(input.Email)
-	address, err := mail.ParseAddress(input.Email)
-	if err != nil || address.Address != input.Email || len(input.Email) > 254 || input.Password == "" || len(input.Password) > 72 {
+	if !accounts.ValidEmail(input.Email) || input.Password == "" || len(input.Password) > accounts.MaxPasswordBytes {
 		fail(w, 400, "Podaj poprawny e-mail i hasło.")
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
 	var user User
-	var hash string
-	err = a.DB.QueryRowContext(ctx, "SELECT id, email, password_hash, role FROM users WHERE email = ? LIMIT 1", input.Email).Scan(&user.ID, &user.Email, &hash, &user.Role)
+	var hash, status string
+	err := a.DB.QueryRowContext(ctx, "SELECT id, email, password_hash, role, status FROM users WHERE email = ? LIMIT 1",
+		input.Email).Scan(&user.ID, &user.Email, &hash, &user.Role, &status)
 	missing := errors.Is(err, sql.ErrNoRows)
 	if err != nil && !missing {
 		a.dbError(w, r, err)
@@ -123,6 +138,18 @@ func (a *App) login(w http.ResponseWriter, r *http.Request) {
 	passwordErr := bcrypt.CompareHashAndPassword([]byte(hash), []byte(input.Password))
 	if missing || passwordErr != nil {
 		fail(w, 401, "Nieprawidłowy e-mail lub hasło.")
+		return
+	}
+	switch status {
+	case accounts.StatusPending:
+		failWithCode(w, http.StatusForbidden, "account_pending", "Konto oczekuje na zatwierdzenie przez administratora.")
+		return
+	case accounts.StatusRejected:
+		failWithCode(w, http.StatusForbidden, "account_rejected", "Rejestracja konta została odrzucona.")
+		return
+	case accounts.StatusActive:
+	default:
+		fail(w, http.StatusForbidden, "Konto jest niedostępne.")
 		return
 	}
 	bytes := make([]byte, 32)
