@@ -1,4 +1,3 @@
-USE mirmilowo;
 SET NAMES utf8mb4;
 
 START TRANSACTION;
@@ -46,5 +45,20 @@ WHERE NOT EXISTS (
   SELECT 1 FROM cultural_events
   WHERE title = 'Sylwester 2027 dla mieszkańców'
     AND starts_at = '2026-12-31 19:00:00'
+);
+
+INSERT INTO cultural_events
+  (title, description, starts_at, ends_at, location, is_published)
+SELECT
+  'Zimowe spotkanie mieszkańców Mirmiłowa',
+  'Przykładowe spotkanie z warsztatami i wspólnym dekorowaniem świetlicy. Wydarzenie fikcyjne, przygotowane na potrzeby pokazu projektu.',
+  '2026-12-19 15:00:00',
+  '2026-12-19 17:00:00',
+  'Świetlica osiedlowa Mirmiłowo (lokalizacja fikcyjna)',
+  1
+WHERE NOT EXISTS (
+  SELECT 1 FROM cultural_events
+  WHERE title = 'Zimowe spotkanie mieszkańców Mirmiłowa'
+    AND starts_at = '2026-12-19 15:00:00'
 );
 COMMIT;
