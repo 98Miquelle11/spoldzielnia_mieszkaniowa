@@ -48,7 +48,7 @@ func TestLoginSessionLogout(t *testing.T) {
 	a, mock := setup(t)
 	password := "  my long password  "
 	hash, _ := bcrypt.GenerateFromPassword([]byte(password), bcrypt.MinCost)
-	mock.ExpectQuery(regexp.QuoteMeta("SELECT id, email, password_hash, role FROM users WHERE email = ? LIMIT 1")).WithArgs("a@example.test").WillReturnRows(sqlmock.NewRows([]string{"id", "email", "password_hash", "role"}).AddRow(1, "a@example.test", string(hash), "admin"))
+	mock.ExpectQuery(regexp.QuoteMeta("SELECT id, email, password_hash, role, status FROM users WHERE email = ? LIMIT 1")).WithArgs("a@example.test").WillReturnRows(sqlmock.NewRows([]string{"id", "email", "password_hash", "role", "status"}).AddRow(1, "a@example.test", string(hash), "admin", "active"))
 	mock.ExpectBegin()
 	mock.ExpectExec(regexp.QuoteMeta("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)")).WithArgs(sqlmock.AnyArg(), uint64(1), sqlmock.AnyArg()).WillReturnResult(sqlmock.NewResult(0, 1))
 	old := &http.Cookie{Name: cookieName, Value: strings.Repeat("b", 64)}
@@ -91,9 +91,9 @@ func TestRejectedCredentials(t *testing.T) {
 	for _, known := range []bool{false, true} {
 		t.Run(map[bool]string{false: "unknown", true: "wrong-password"}[known], func(t *testing.T) {
 			a, mock := setup(t)
-			q := mock.ExpectQuery("SELECT id, email, password_hash, role FROM users").WithArgs("a@example.test")
+			q := mock.ExpectQuery("SELECT id, email, password_hash, role, status FROM users").WithArgs("a@example.test")
 			if known {
-				q.WillReturnRows(sqlmock.NewRows([]string{"id", "email", "password_hash", "role"}).AddRow(1, "a@example.test", string(a.dummyHash), "mieszkaniec"))
+				q.WillReturnRows(sqlmock.NewRows([]string{"id", "email", "password_hash", "role", "status"}).AddRow(1, "a@example.test", string(a.dummyHash), "mieszkaniec", "active"))
 			} else {
 				q.WillReturnError(sql.ErrNoRows)
 			}
@@ -107,7 +107,7 @@ func TestRejectedCredentials(t *testing.T) {
 
 func TestCSRFAndValidation(t *testing.T) {
 	a, _ := setup(t)
-	for _, path := range []string{"/api/auth/login", "/api/auth/logout"} {
+	for _, path := range []string{"/api/auth/login", "/api/auth/logout", "/api/auth/register"} {
 		for _, origin := range []string{"", "https://attacker.example"} {
 			r := httptest.NewRequest("POST", path, strings.NewReader("{}"))
 			r.Header.Set("Content-Type", "application/json")
@@ -163,7 +163,13 @@ func TestRoleAuthorization(t *testing.T) {
 				mock.ExpectQuery("SELECT u.id").WillReturnRows(sqlmock.NewRows([]string{"id", "email", "role"}).AddRow(1, "a@b.test", role))
 			}
 			w := httptest.NewRecorder()
-			a.RequireRole([]string{"admin"}, func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(204) })(w, r)
+			a.RequireRole([]string{"admin"}, func(w http.ResponseWriter, r *http.Request) {
+				user, ok := AuthenticatedUser(r)
+				if !ok || user.ID != 1 || user.Role != "admin" {
+					t.Errorf("missing active account in request context: %+v", user)
+				}
+				w.WriteHeader(204)
+			})(w, r)
 			want := map[string]int{"": 401, "mieszkaniec": 403, "admin": 204}[role]
 			if w.Code != want {
 				t.Fatalf("role %q: got %d want %d", role, w.Code, want)
