@@ -1,15 +1,13 @@
-CREATE DATABASE IF NOT EXISTS mirmilowo
-  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE mirmilowo;
-
 CREATE TABLE IF NOT EXISTS users (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   email VARCHAR(254) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
   role ENUM('mieszkaniec', 'admin') NOT NULL DEFAULT 'mieszkaniec',
+  status ENUM('pending', 'active', 'rejected') NOT NULL DEFAULT 'pending',
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
-  UNIQUE KEY users_email_unique (email)
+  UNIQUE KEY users_email_unique (email),
+  KEY users_role_status_id (role, status, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS cultural_events (
