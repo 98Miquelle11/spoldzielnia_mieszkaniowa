@@ -29,7 +29,7 @@ func TestPageQueryValidation(t *testing.T) {
 	for _, query := range []string{"", "page=1", "page=2&limit=50"} {
 		w := httptest.NewRecorder()
 		r := httptest.NewRequest("GET", "/api/events?"+query, nil)
-		options, ok := eventPageOptions(w, r)
+		options, ok := listPageOptions(w, r)
 		if !ok || options.Validate() != nil {
 			t.Fatalf("%s: %+v", query, options)
 		}
