@@ -14,6 +14,63 @@ export default async function Section({ params }: Props) {
   const route = findRoute(slug);
   if (!route) notFound();
   if (slug === "start") redirect("/");
+
+  if (slug === "struktura") {
+    return <section className="container py-5">
+      <nav aria-label="Okruszki"><ol className="breadcrumb small"><li className="breadcrumb-item"><Link href="/">Strona główna</Link></li><li className="breadcrumb-item active" aria-current="page">Struktura</li></ol></nav>
+      <header className="placeholder-card p-4 p-md-5 mt-3 mb-4">
+        <p className="text-uppercase letter-spacing text-secondary small mb-2">Spółdzielnia Mieszkaniowa</p>
+        <h1 className="display-6 fw-semibold">Struktura organizacyjna</h1>
+        <p className="lead text-secondary mb-0">Organy spółdzielni i podstawowe jednostki obsługujące mieszkańców Mirmiłowa.</p>
+      </header>
+      <div className="row g-4">
+        <div className="col-lg-4"><article className="card h-100 shadow-sm"><div className="card-body p-4"><h2 className="h5">Zarząd</h2><p className="text-secondary">Kieruje bieżącą działalnością spółdzielni i realizuje uchwały organów.</p><ul className="mb-0"><li>Prezes Zarządu</li><li>Członek Zarządu ds. technicznych</li><li>Członek Zarządu ds. administracyjnych</li></ul></div></article></div>
+        <div className="col-lg-4"><article className="card h-100 shadow-sm"><div className="card-body p-4"><h2 className="h5">Rada nadzorcza</h2><p className="text-secondary">Kontroluje działalność Zarządu i przedstawia spółdzielni opinie oraz wnioski.</p><ul className="mb-0"><li>Przewodniczący Rady</li><li>Zastępca przewodniczącego</li><li>Komisja rewizyjna</li></ul></div></article></div>
+        <div className="col-lg-4"><article className="card h-100 shadow-sm"><div className="card-body p-4"><h2 className="h5">Administracja osiedla</h2><p className="text-secondary">Zapewnia obsługę techniczną i organizacyjną mieszkań oraz wspólnych pomieszczeń.</p><ul className="mb-0"><li>Administracja budynków</li><li>Służba techniczna</li><li>Sekretariat i obsługa</li></ul></div></article></div>
+      </div>
+    </section>;
+  }
+
+  if (slug === "historia") {
+    return <section className="container py-5">
+      <nav aria-label="Okruszki"><ol className="breadcrumb small"><li className="breadcrumb-item"><Link href="/">Strona główna</Link></li><li className="breadcrumb-item active" aria-current="page">Historia</li></ol></nav>
+      <header className="placeholder-card p-4 p-md-5 mt-3 mb-4">
+        <p className="text-uppercase letter-spacing text-secondary small mb-2">Nasza wspólnota</p>
+        <h1 className="display-6 fw-semibold">Historia osiedla Mirmiłowo</h1>
+        <p className="lead text-secondary mb-0">Mirmiłowo powstało z potrzeby stworzenia przyjaznego miejsca do życia, pracy i sąsiedzkiej współpracy.</p>
+      </header>
+      <div className="row g-4">
+        {[{year:"1978",title:"Pierwsze decyzje",text:"Rozpoczęto prace planistyczne i przygotowano projekt nowoczesnego osiedla mieszkaniowego."},{year:"1985",title:"Pierwsi mieszkańcy",text:"Oddano pierwsze budynki i utworzono spółdzielcze organizacje odpowiedzialne za bieżące sprawy."},{year:"2005",title:"Modernizacja",text:"Rozpoczęto kompleksową termomodernizację budynków oraz remonty wspólnych przestrzeni."},{year:"Dziś",title:"Wspólnota",text:"Mirmiłowo rozwija się dzięki wspólnym inicjatywom mieszkańców i nowoczesnym rozwiązaniom."}].map(item => <div className="col-md-6" key={item.year}><article className="card h-100"><div className="card-body p-4"><span className="badge text-bg-success mb-3">{item.year}</span><h2 className="h5">{item.title}</h2><p className="text-secondary mb-0">{item.text}</p></div></article></div>)}
+      </div>
+    </section>;
+  }
+
+  if (slug === "druki") {
+    const documents = [
+      {name:"Wniosek o przydział parkingu",purpose:"Złożenie wniosku o miejsce postojowe",format:"HTML",file:"/dokumenty/wniosek-parking.html"},
+      {name:"Wniosek o remont lokalu",purpose:"Zgłoszenie planowanej modernizacji lub remontu",format:"HTML",file:"/dokumenty/wniosek-remont.html"},
+      {name:"Zgłoszenie zmiany danych",purpose:"Aktualizacja danych kontaktowych lub meldunkowych",format:"HTML",file:"/dokumenty/zmiana-danych.html"},
+    ];
+    return <section className="container py-5">
+      <nav aria-label="Okruszki"><ol className="breadcrumb small"><li className="breadcrumb-item"><Link href="/">Strona główna</Link></li><li className="breadcrumb-item active" aria-current="page">Druki i wnioski</li></ol></nav>
+      <header className="placeholder-card p-4 p-md-5 mt-3 mb-4"><h1 className="display-6 fw-semibold">Druki i wzory wniosków</h1><p className="lead text-secondary mb-0">Katalog dokumentów dostępnych dla mieszkańców.</p></header>
+      <div className="card shadow-sm"><div className="table-responsive"><table className="table table-hover align-middle mb-0"><thead><tr><th scope="col">Nazwa dokumentu</th><th scope="col">Przeznaczenie</th><th scope="col">Format</th><th scope="col"><span className="visually-hidden">Otwórz</span></th></tr></thead><tbody>{documents.map(doc => <tr key={doc.file}><th scope="row" className="fw-semibold">{doc.name}</th><td>{doc.purpose}</td><td><span className="badge text-bg-light border">{doc.format}</span></td><td className="text-end"><a className="btn btn-sm btn-outline-primary" href={doc.file} target="_blank" rel="noopener noreferrer">Otwórz</a></td></tr>)}</tbody></table></div></div>
+    </section>;
+  }
+
+  if (slug === "regulaminy") {
+    const documents = [
+      {name:"Statut Spółdzielni Mieszkaniowej",purpose:"Zasady działania i organizacji spółdzielni",format:"HTML",file:"/dokumenty/statut.html"},
+      {name:"Regulamin lokali i pomieszczeń",purpose:"Wynajem oraz użytkowanie pomieszczeń wspólnych",format:"HTML",file:"/dokumenty/regulamin-lokali.html"},
+      {name:"Regulamin terenów zielonych",purpose:"Zasady korzystania z ogrodów i miejsc rekreacyjnych",format:"HTML",file:"/dokumenty/regulamin-ogrodow.html"},
+    ];
+    return <section className="container py-5">
+      <nav aria-label="Okruszki"><ol className="breadcrumb small"><li className="breadcrumb-item"><Link href="/">Strona główna</Link></li><li className="breadcrumb-item active" aria-current="page">Statut i regulaminy</li></ol></nav>
+      <header className="placeholder-card p-4 p-md-5 mt-3 mb-4"><h1 className="display-6 fw-semibold">Statut i regulaminy</h1><p className="lead text-secondary mb-0">Aktualne zasady obowiązujące członków i mieszkańców spółdzielni.</p></header>
+      <div className="card shadow-sm"><div className="table-responsive"><table className="table table-hover align-middle mb-0"><thead><tr><th scope="col">Nazwa dokumentu</th><th scope="col">Przeznaczenie</th><th scope="col">Format</th><th scope="col"><span className="visually-hidden">Otwórz</span></th></tr></thead><tbody>{documents.map(doc => <tr key={doc.file}><th scope="row" className="fw-semibold">{doc.name}</th><td>{doc.purpose}</td><td><span className="badge text-bg-light border">{doc.format}</span></td><td className="text-end"><a className="btn btn-sm btn-outline-primary" href={doc.file} target="_blank" rel="noopener noreferrer">Otwórz</a></td></tr>)}</tbody></table></div></div>
+    </section>;
+  }
+
   return <section className="container py-5">
     <nav aria-label="Okruszki"><ol className="breadcrumb small"><li className="breadcrumb-item"><Link href="/">Strona główna</Link></li><li className="breadcrumb-item active" aria-current="page">{route.title}</li></ol></nav>
     <div className="placeholder-card p-4 p-md-5 mt-3">
