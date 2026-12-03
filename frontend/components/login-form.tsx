@@ -29,5 +29,10 @@ export function LoginForm() {
     <div className="mb-3"><label htmlFor="email" className="form-label">Adres e-mail</label><input type="email" className="form-control" id="email" name="email" autoComplete="username" maxLength={254} required disabled={pending} /></div>
     <div className="mb-4"><label htmlFor="password" className="form-label">Hasło</label><input type="password" className="form-control" id="password" name="password" autoComplete="current-password" required disabled={pending} /></div>
     <button type="submit" className="btn btn-primary w-100" disabled={pending || loading}>{pending ? "Logowanie…" : "Zaloguj się"}</button>
+
+    <p className="mt-3 mb-0 text-center">
+      Nie masz konta?{" "}
+      <Link href="/rejestracja">Zarejestruj się</Link>
+    </p>
   </form>;
 }
