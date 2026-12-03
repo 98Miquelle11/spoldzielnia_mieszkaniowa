@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"golang.org/x/crypto/bcrypt"
@@ -256,5 +257,43 @@ func TestAdminEventMutationChecksOrigin(t *testing.T) {
 	a.Handler().ServeHTTP(w, r)
 	if w.Code != http.StatusForbidden {
 		t.Fatalf("foreign origin accepted: %d %s", w.Code, w.Body)
+	}
+}
+
+func TestContactMessageCreate(t *testing.T) {
+	a, mock := setup(t)
+	mock.ExpectExec(regexp.QuoteMeta("INSERT INTO contact_messages (name, email, subject, message) VALUES (?, ?, ?, ?)")).
+		WithArgs("Jan Kowalski", "jan@example.test", "Zapytanie", "Treść wiadomości").
+		WillReturnResult(sqlmock.NewResult(1, 1))
+	w := request(a, "POST", "/api/contact", `{"name":" Jan Kowalski ","email":"jan@example.test","subject":"Zapytanie","message":"Treść wiadomości"}`, nil)
+	if w.Code != http.StatusCreated || !strings.Contains(w.Body.String(), `"status":"received"`) {
+		t.Fatalf("contact create: %d %s", w.Code, w.Body)
+	}
+	w = request(a, "POST", "/api/contact", `{"name":"","email":"x","subject":"","message":""}`, nil)
+	if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), `"fields"`) {
+		t.Fatalf("contact validation: %d %s", w.Code, w.Body)
+	}
+}
+
+func TestAdminMessagesRequiresAdminAndReturnsList(t *testing.T) {
+	a, mock := setup(t)
+	residentCookie := &http.Cookie{Name: cookieName, Value: strings.Repeat("1", 64)}
+	mock.ExpectQuery("SELECT u.id.*FROM sessions s.*JOIN users u").WithArgs(tokenHash(residentCookie.Value)).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "email", "role"}).AddRow(2, "resident@example.test", "mieszkaniec"))
+	w := request(a, "GET", "/api/admin/messages", "", residentCookie)
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("resident accessed admin messages: %d %s", w.Code, w.Body)
+	}
+
+	adminCookie := &http.Cookie{Name: cookieName, Value: strings.Repeat("2", 64)}
+	mock.ExpectQuery("SELECT u.id.*FROM sessions s.*JOIN users u").WithArgs(tokenHash(adminCookie.Value)).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "email", "role"}).AddRow(1, "admin@example.test", "admin"))
+	mock.ExpectQuery(regexp.QuoteMeta("SELECT id, name, email, subject, message, created_at FROM contact_messages ORDER BY id DESC LIMIT ? OFFSET ?")).
+		WithArgs(21, 0).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "name", "email", "subject", "message", "created_at"}).
+			AddRow(3, "Jan", "jan@example.test", "Temat", "Treść", time.Now().UTC()))
+	w = request(a, "GET", "/api/admin/messages", "", adminCookie)
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"items":[`) || !strings.Contains(w.Body.String(), `"email":"jan@example.test"`) {
+		t.Fatalf("admin message list: %d %s", w.Code, w.Body)
 	}
 }

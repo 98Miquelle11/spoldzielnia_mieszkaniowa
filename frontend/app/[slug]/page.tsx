@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { ContactForm } from "@/components/contact-form";
 import { findRoute } from "@/lib/routes";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -45,11 +46,17 @@ export default async function Section({ params }: Props) {
     </section>;
   }
 
+  if (slug === "kontakt") {
+    return <ContactForm />;
+  }
+
   if (slug === "druki") {
     const documents = [
-      {name:"Wniosek o przydział parkingu",purpose:"Złożenie wniosku o miejsce postojowe",format:"HTML",file:"/dokumenty/wniosek-parking.html"},
-      {name:"Wniosek o remont lokalu",purpose:"Zgłoszenie planowanej modernizacji lub remontu",format:"HTML",file:"/dokumenty/wniosek-remont.html"},
-      {name:"Zgłoszenie zmiany danych",purpose:"Aktualizacja danych kontaktowych lub meldunkowych",format:"HTML",file:"/dokumenty/zmiana-danych.html"},
+      {name:"Druk zgłoszenia awarii części wspólnej",purpose:"Zgłoszenie usterki w budynku lub na osiedlu",format:"HTML",file:"/dokumenty/druk-zgloszenie-awarii.html"},
+      {name:"Wzór wniosku o przydział parkingu",purpose:"Złożenie wniosku o miejsce postojowe",format:"HTML",file:"/dokumenty/wniosek-parking.html"},
+      {name:"Wzór wniosku o remont lokalu",purpose:"Zgłoszenie planowanej modernizacji lub remontu",format:"HTML",file:"/dokumenty/wniosek-remont.html"},
+      {name:"Wzór wniosku o zgodę na wymianę stolarki",purpose:"Wniosek o wykonanie zmian w obrębie lokalu",format:"HTML",file:"/dokumenty/wzor-wniosek-stolarka.html"},
+      {name:"Druk zgłoszenia zmiany danych",purpose:"Aktualizacja danych kontaktowych lub meldunkowych",format:"HTML",file:"/dokumenty/zmiana-danych.html"},
     ];
     return <section className="container py-5">
       <nav aria-label="Okruszki"><ol className="breadcrumb small"><li className="breadcrumb-item"><Link href="/">Strona główna</Link></li><li className="breadcrumb-item active" aria-current="page">Druki i wnioski</li></ol></nav>
@@ -61,6 +68,7 @@ export default async function Section({ params }: Props) {
   if (slug === "regulaminy") {
     const documents = [
       {name:"Statut Spółdzielni Mieszkaniowej",purpose:"Zasady działania i organizacji spółdzielni",format:"HTML",file:"/dokumenty/statut.html"},
+      {name:"Regulamin porządku domowego",purpose:"Zasady współżycia mieszkańców i porządku na klatkach",format:"HTML",file:"/dokumenty/regulamin-porzadku-domowego.html"},
       {name:"Regulamin lokali i pomieszczeń",purpose:"Wynajem oraz użytkowanie pomieszczeń wspólnych",format:"HTML",file:"/dokumenty/regulamin-lokali.html"},
       {name:"Regulamin terenów zielonych",purpose:"Zasady korzystania z ogrodów i miejsc rekreacyjnych",format:"HTML",file:"/dokumenty/regulamin-ogrodow.html"},
     ];

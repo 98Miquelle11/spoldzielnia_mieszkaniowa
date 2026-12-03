@@ -77,6 +77,9 @@ func (a *App) Handler() http.Handler {
 	admin := []string{accounts.RoleAdmin}
 	mux.HandleFunc("GET /api/admin/users", a.RequireRole(admin, a.listResidentAccounts))
 	mux.HandleFunc("PATCH /api/admin/users/{id}/status", a.mutation(a.RequireRole(admin, a.decideResidentAccount)))
+	mux.HandleFunc("GET /api/admin/messages", a.RequireRole(admin, a.listAdminMessages))
+
+	mux.HandleFunc("POST /api/contact", a.mutation(a.createContactMessage))
 
 	// Publiczne wydarzenia.
 	mux.HandleFunc(
