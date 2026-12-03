@@ -61,4 +61,32 @@ WHERE NOT EXISTS (
   WHERE title = 'Zimowe spotkanie mieszkańców Mirmiłowa'
     AND starts_at = '2026-12-19 15:00:00'
 );
+
+INSERT INTO announcements
+  (type, title, slug, content, status, deadline_at)
+SELECT
+  'TENDER',
+  'Przetarg na remont dachu',
+  'przetarg-remont-dachu',
+  'Spółdzielnia zaprasza do składania ofert na remont dachu. Przykład demonstracyjny.',
+  'PUBLISHED',
+  '2026-12-20 12:00:00'
+WHERE NOT EXISTS (
+  SELECT 1 FROM announcements WHERE slug = 'przetarg-remont-dachu'
+);
+
+INSERT INTO announcements
+  (type, title, slug, content, status, deadline_at, premises_description, contact_info)
+SELECT
+  'RENTAL',
+  'Wynajem lokalu użytkowego',
+  'wynajem-lokalu-uzytkowego',
+  'Spółdzielnia oferuje lokal użytkowy do wynajęcia. Przykład demonstracyjny.',
+  'PUBLISHED',
+  NULL,
+  'Lokal o powierzchni 40 m² na parterze budynku.',
+  'Kontakt: administracja@example.test, tel. 000 000 000.'
+WHERE NOT EXISTS (
+  SELECT 1 FROM announcements WHERE slug = 'wynajem-lokalu-uzytkowego'
+);
 COMMIT;

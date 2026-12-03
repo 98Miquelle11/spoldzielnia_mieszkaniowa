@@ -55,24 +55,27 @@ Poniższe trasy określają interfejs do równoległej pracy w Next.js i Go.
 Dostępne już trasy wydarzeń `/api/events` i `/api/admin/events` zachowują
 dotychczasowe metody i format odpowiedzi.
 
-### Przetargi, wynajem i inwestycje
+### Ogłoszenia i inwestycje
 
-- `announcements` zawiera `id, kind, title, description, deadline_at,
-  location, contact, is_published, created_at, updated_at`. Typ `kind`
-  przyjmuje `tender` albo `rental`. Przetarg wymaga terminu, wynajem opisu
-  lokalu oraz kontaktu. Termin jest opcjonalny dla wynajmu.
-- `GET /api/announcements?kind=tender\|rental` i
-  `GET /api/announcements/{id}` udostępniają tylko publikowane rekordy.
-  Lista korzysta ze wspólnej paginacji. Admin korzysta z listy
-  `GET /api/admin/announcements`, zapisu `POST /api/admin/announcements`
-  i aktualizacji `PUT /api/admin/announcements/{id}`. Pole
-  `is_published` steruje opublikowaniem albo ukryciem.
-- `investments` zawiera `id, title, description, status, progress,
-  created_at, updated_at`. Status to `planned`, `in_progress` lub
-  `completed`, a postęp to liczba całkowita 0–100. Publiczne
-  `GET /api/investments` i `GET /api/investments/{id}` odczytują dane.
-  Admin tworzy i edytuje przez `POST /api/admin/investments` i
-  `PUT /api/admin/investments/{id}`.
+- `announcements` współdzieli pola `id, type, title, slug, content, status,
+  published_at, deadline_at, premises_description, contact_info, created_at,
+  updated_at`. `type` przyjmuje `TENDER` lub `RENTAL`; status to `DRAFT`,
+  `PUBLISHED` albo `ARCHIVED`. Przetarg wymaga terminu. Wynajem nie ma
+  terminu i wymaga opisu lokalu oraz kontaktu.
+- `GET /api/announcements` zwraca `{"items":[...]}` z opublikowanymi
+  rekordami. Status `PUBLISHED` jest jedynym warunkiem widoczności;
+  `published_at` służy do sortowania. Element listy zawiera `id, type, title,
+  deadline_at, details_url`. Dla wynajmu `deadline_at` wynosi `null`.
+  Przykładowa odpowiedź:
+  `{"items":[{"id":1,"type":"TENDER","title":"Przetarg na remont dachu","deadline_at":"2026-12-20T12:00:00Z","details_url":"/ogloszenia/przetarg-remont-dachu"},{"id":2,"type":"RENTAL","title":"Wynajem lokalu użytkowego","deadline_at":null,"details_url":"/ogloszenia/wynajem-lokalu-uzytkowego"}]}`.
+- `GET /api/announcements/{slug}` zwraca publiczne szczegóły wyłącznie
+  opublikowanego ogłoszenia. `details_url` prowadzi do działającej strony
+  `/ogloszenia/{slug}`. Nieopublikowane lub nieistniejące ogłoszenie daje 404.
+- Model `investments` przygotowuje pola edytowane przez administratora:
+  `title, description, budget, start_date, end_date, contractor, gallery_urls,
+  status, progress`. Statusy to `PLANNING`, `IN_PROGRESS`, `COMPLETED`,
+  `ON_HOLD`; postęp musi być liczbą całkowitą z zakresu 0–100. Publiczne ani
+  administracyjne endpointy inwestycji nie są jeszcze częścią tego etapu.
 
 ### Wnioski i załączniki
 
@@ -138,7 +141,8 @@ uzupełnij w `database/schema.sql`, a seed w wybranej bazie QA.
 | --- | --- | --- |
 | 001 | Istniejący | `cultural_events` |
 | 002 | D1 | status konta i indeks listy mieszkańców |
-| 003, 004 | D4 | ogłoszenia i inwestycje |
-| 005, 006 | D3 | wnioski, historia statusów i załączniki |
-| 007, 008 | D5 | czat i dodatkowe wpisy kalendarza |
-| 009 | D6 | wiadomości kontaktowe |
+| 003 | Istniejący | `contact_messages` |
+| 004 | D4 | wspólny model `announcements` |
+| 005 | D4 | model `investments` |
+| 006, 007 | D3 | wnioski, historia statusów i załączniki |
+| 008, 009 | D5 | czat i dodatkowe wpisy kalendarza |

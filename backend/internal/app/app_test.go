@@ -13,6 +13,7 @@ import (
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"golang.org/x/crypto/bcrypt"
+	"mirmilowo/backend/internal/announcements"
 	"mirmilowo/backend/internal/events"
 )
 
@@ -23,7 +24,10 @@ func setup(t *testing.T) (*App, sqlmock.Sqlmock) {
 		t.Fatal(err)
 	}
 	hash, _ := bcrypt.GenerateFromPassword([]byte("test password"), bcrypt.MinCost)
-	a := &App{DB: db, Origin: "http://localhost:3000", SecureCookies: true, events: events.NewRepository(db), dummyHash: hash}
+	a := &App{
+		DB: db, Origin: "http://localhost:3000", SecureCookies: true,
+		events: events.NewRepository(db), announcements: announcements.NewRepository(db), dummyHash: hash,
+	}
 	t.Cleanup(func() {
 		if err := mock.ExpectationsWereMet(); err != nil {
 			t.Error(err)

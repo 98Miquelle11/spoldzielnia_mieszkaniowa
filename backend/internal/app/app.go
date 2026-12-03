@@ -18,6 +18,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"mirmilowo/backend/internal/accounts"
+	"mirmilowo/backend/internal/announcements"
 	"mirmilowo/backend/internal/events"
 )
 
@@ -26,8 +27,9 @@ type App struct {
 	Origin        string
 	SecureCookies bool
 
-	events    *events.Repository
-	dummyHash []byte
+	events        *events.Repository
+	announcements *announcements.Repository
+	dummyHash     []byte
 }
 
 type errorResponse struct {
@@ -52,6 +54,7 @@ func New(db *sql.DB, origin string, secure bool) *App {
 		Origin:        origin,
 		SecureCookies: secure,
 		events:        events.NewRepository(db),
+		announcements: announcements.NewRepository(db),
 		dummyHash:     hash,
 	}
 }
@@ -86,6 +89,8 @@ func (a *App) Handler() http.Handler {
 		"GET /api/events",
 		a.listPublishedEvents,
 	)
+	mux.HandleFunc("GET /api/announcements", a.listPublishedAnnouncements)
+	mux.HandleFunc("GET /api/announcements/{slug}", a.getPublishedAnnouncement)
 	mux.HandleFunc(
 		"GET /api/events/{id}",
 		a.getPublishedEvent,
