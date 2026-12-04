@@ -49,7 +49,7 @@ odczycie, pobraniu pliku i każdej operacji na zasobie. Identyfikator właścici
 pochodzi z sesji. Dla multipart użyj `a.requireOrigin(requireMediaType("multipart/form-data", handler))`
 wraz z kontrolą roli i limitem rozmiaru.
 
-## Kontrakty do implementacji przez właścicieli modułów
+## Kontrakty modułów
 
 Poniższe trasy określają interfejs do równoległej pracy w Next.js i Go.
 Dostępne już trasy wydarzeń `/api/events` i `/api/admin/events` zachowują
@@ -88,21 +88,25 @@ dotychczasowe metody i format odpowiedzi.
   zawierającą JSON `{type, subject, description, signature_simulated}`
   i opcjonalnie powtarzanym polem `attachments`. Symulację oznaczamy
   jawnie w UI i zapisujemy czas jej wykonania przy wartości `true`.
-  Odpowiedź 201 zwraca `{id, status}`. Dane demo mogą używać typu `general`.
+  Odpowiedź 201 zwraca `{id, status}`. Typ to identyfikator o długości do
+  50 znaków, np. `general`. Temat ma do 200, a opis do 5000 znaków.
 - `GET /api/resident/requests` listuje własne wnioski, a
   `GET /api/resident/requests/{id}` zwraca dane, historię i metadane plików.
   `GET /api/admin/requests` i `GET /api/admin/requests/{id}` służą adminowi.
   `PATCH /api/admin/requests/{id}/status` przyjmuje `{status}`.
   Przejścia to `submitted` → `in_progress` lub `rejected`, a następnie
-  `in_progress` → `closed` lub `rejected`. Zmiana zapisuje historię.
+  `in_progress` → `closed` lub `rejected`. Pierwszy zapis i każda zmiana
+  tworzą wpis historii. Ponowienie bieżącego statusu zwraca 200, a
+  niedozwolone przejście 409 z kodem `invalid_status_transition`.
 - `request_attachments` wiąże plik z wnioskiem. Przechowuje
-  `id, request_id, storage_key, filename, content_type, size_bytes`.
+  `id, request_id, filename, content_type, size_bytes, payload`.
   W JSON udostępnia `id, filename, content_type, size_bytes`.
   `GET /api/requests/{id}/attachments/{attachment_id}` wymaga właściciela
   lub administratora i potwierdzenia związku pliku z wnioskiem.
-  Limity do wspólnego wdrożenia to 3 pliki na wniosek, 5 MiB na plik
-  oraz formaty PDF, PNG i JPEG. Zapis pliku i metadanych musi zachować
-  spójność po błędzie lub ponowieniu.
+  Limity to 3 pliki na wniosek, 5 MiB na plik oraz formaty PDF, PNG
+  i JPEG. Serwer sprawdza typ z odczytanych danych. Pobrany plik jest
+  wysyłany jako załącznik z `Cache-Control: private, no-store`.
+  Zapis wniosku, wpisu historii i plików odbywa się w jednej transakcji.
 
 ### Czat i kalendarz
 
