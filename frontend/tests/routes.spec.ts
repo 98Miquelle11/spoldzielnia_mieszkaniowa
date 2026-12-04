@@ -41,3 +41,24 @@ test("menu administratora jest rozwinięte na laptopach i nie przepełnia ekranu
     expect(box!.x + box!.width).toBeLessThanOrEqual(width);
   }
 });
+
+test("katalogi udostępniają pliki dokumentów do pobrania", async ({ page }) => {
+  for (const [path, count] of [["/druki", 5], ["/regulaminy", 4]] as const) {
+    await page.goto(path);
+    const links = page.getByRole("link", { name: /^Pobierz / });
+    await expect(links).toHaveCount(count);
+
+    for (const link of await links.all()) {
+      await expect(link).toHaveAttribute("download", "");
+      const href = await link.getAttribute("href");
+      expect(href).toMatch(/^\/dokumenty\/.+\.html$/);
+      const response = await page.request.get(href!);
+      expect(response.ok()).toBe(true);
+      expect(await response.text()).toContain("<h1>");
+    }
+
+    const download = page.waitForEvent("download");
+    await links.first().click();
+    expect((await download).suggestedFilename()).toMatch(/\.html$/);
+  }
+});
