@@ -10,6 +10,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: findRoute(slug)?.title ?? "Nie znaleziono strony" };
 }
 
+function DocumentLinks({ file, name }: { file: string; name: string }) {
+  return (
+    <div className="d-flex flex-wrap justify-content-end gap-2">
+      <a className="btn btn-sm btn-outline-primary" href={file} target="_blank" rel="noopener noreferrer" aria-label={`Otwórz ${name}`}>
+        Otwórz
+      </a>
+      <a className="btn btn-sm btn-outline-secondary" href={file} download aria-label={`Pobierz ${name}`}>
+        Pobierz
+      </a>
+    </div>
+  );
+}
+
 export default async function Section({ params }: Props) {
   const { slug } = await params;
   const route = findRoute(slug);
@@ -21,13 +34,21 @@ export default async function Section({ params }: Props) {
       <nav aria-label="Okruszki"><ol className="breadcrumb small"><li className="breadcrumb-item"><Link href="/">Strona główna</Link></li><li className="breadcrumb-item active" aria-current="page">Struktura</li></ol></nav>
       <header className="placeholder-card p-4 p-md-5 mt-3 mb-4">
         <p className="text-uppercase letter-spacing text-secondary small mb-2">Spółdzielnia Mieszkaniowa</p>
-        <h1 className="display-6 fw-semibold">Struktura organizacyjna</h1>
+        <h1 className="display-6 fw-semibold">{route.title}</h1>
         <p className="lead text-secondary mb-0">Organy spółdzielni i podstawowe jednostki obsługujące mieszkańców Mirmiłowa.</p>
       </header>
       <div className="row g-4">
-        <div className="col-lg-4"><article className="card h-100 shadow-sm"><div className="card-body p-4"><h2 className="h5">Zarząd</h2><p className="text-secondary">Kieruje bieżącą działalnością spółdzielni i realizuje uchwały organów.</p><ul className="mb-0"><li>Prezes Zarządu</li><li>Członek Zarządu ds. technicznych</li><li>Członek Zarządu ds. administracyjnych</li></ul></div></article></div>
-        <div className="col-lg-4"><article className="card h-100 shadow-sm"><div className="card-body p-4"><h2 className="h5">Rada nadzorcza</h2><p className="text-secondary">Kontroluje działalność Zarządu i przedstawia spółdzielni opinie oraz wnioski.</p><ul className="mb-0"><li>Przewodniczący Rady</li><li>Zastępca przewodniczącego</li><li>Komisja rewizyjna</li></ul></div></article></div>
-        <div className="col-lg-4"><article className="card h-100 shadow-sm"><div className="card-body p-4"><h2 className="h5">Administracja osiedla</h2><p className="text-secondary">Zapewnia obsługę techniczną i organizacyjną mieszkań oraz wspólnych pomieszczeń.</p><ul className="mb-0"><li>Administracja budynków</li><li>Służba techniczna</li><li>Sekretariat i obsługa</li></ul></div></article></div>
+        <div className="col-md-6 col-xl-3">
+          <article className="card h-100 shadow-sm">
+            <div className="card-body p-4">
+              <h2 className="h5">Walne zgromadzenie</h2>
+              <p className="text-secondary mb-0">Członkowie spółdzielni podejmują uchwały w najważniejszych sprawach, rozpatrują sprawozdania i wybierają radę nadzorczą.</p>
+            </div>
+          </article>
+        </div>
+        <div className="col-md-6 col-xl-3"><article className="card h-100 shadow-sm"><div className="card-body p-4"><h2 className="h5">Zarząd</h2><p className="text-secondary">Kieruje bieżącą działalnością spółdzielni i realizuje uchwały organów.</p><ul className="mb-0"><li>Prezes Zarządu</li><li>Członek Zarządu ds. technicznych</li><li>Członek Zarządu ds. administracyjnych</li></ul></div></article></div>
+        <div className="col-md-6 col-xl-3"><article className="card h-100 shadow-sm"><div className="card-body p-4"><h2 className="h5">Rada nadzorcza</h2><p className="text-secondary">Kontroluje działalność Zarządu i przedstawia spółdzielni opinie oraz wnioski.</p><ul className="mb-0"><li>Przewodniczący Rady</li><li>Zastępca przewodniczącego</li><li>Komisja rewizyjna</li></ul></div></article></div>
+        <div className="col-md-6 col-xl-3"><article className="card h-100 shadow-sm"><div className="card-body p-4"><h2 className="h5">Administracja osiedla</h2><p className="text-secondary">Zapewnia obsługę techniczną i organizacyjną mieszkań oraz wspólnych pomieszczeń.</p><ul className="mb-0"><li>Administracja budynków</li><li>Służba techniczna</li><li>Sekretariat i obsługa</li></ul></div></article></div>
       </div>
     </section>;
   }
@@ -36,8 +57,8 @@ export default async function Section({ params }: Props) {
     return <section className="container py-5">
       <nav aria-label="Okruszki"><ol className="breadcrumb small"><li className="breadcrumb-item"><Link href="/">Strona główna</Link></li><li className="breadcrumb-item active" aria-current="page">Historia</li></ol></nav>
       <header className="placeholder-card p-4 p-md-5 mt-3 mb-4">
-        <p className="text-uppercase letter-spacing text-secondary small mb-2">Nasza wspólnota</p>
-        <h1 className="display-6 fw-semibold">Historia osiedla Mirmiłowo</h1>
+        <p className="text-uppercase letter-spacing text-secondary small mb-2">Historia demonstracyjna</p>
+        <h1 className="display-6 fw-semibold">{route.title}</h1>
         <p className="lead text-secondary mb-0">Mirmiłowo powstało z potrzeby stworzenia przyjaznego miejsca do życia, pracy i sąsiedzkiej współpracy.</p>
       </header>
       <div className="row g-4">
@@ -60,8 +81,8 @@ export default async function Section({ params }: Props) {
     ];
     return <section className="container py-5">
       <nav aria-label="Okruszki"><ol className="breadcrumb small"><li className="breadcrumb-item"><Link href="/">Strona główna</Link></li><li className="breadcrumb-item active" aria-current="page">Druki i wnioski</li></ol></nav>
-      <header className="placeholder-card p-4 p-md-5 mt-3 mb-4"><h1 className="display-6 fw-semibold">Druki i wzory wniosków</h1><p className="lead text-secondary mb-0">Katalog dokumentów dostępnych dla mieszkańców.</p></header>
-      <div className="card shadow-sm"><div className="table-responsive"><table className="table table-hover align-middle mb-0"><thead><tr><th scope="col">Nazwa dokumentu</th><th scope="col">Przeznaczenie</th><th scope="col">Format</th><th scope="col"><span className="visually-hidden">Otwórz</span></th></tr></thead><tbody>{documents.map(doc => <tr key={doc.file}><th scope="row" className="fw-semibold">{doc.name}</th><td>{doc.purpose}</td><td><span className="badge text-bg-light border">{doc.format}</span></td><td className="text-end"><a className="btn btn-sm btn-outline-primary" href={doc.file} target="_blank" rel="noopener noreferrer">Otwórz</a></td></tr>)}</tbody></table></div></div>
+      <header className="placeholder-card p-4 p-md-5 mt-3 mb-4"><h1 className="display-6 fw-semibold">{route.title}</h1><p className="lead text-secondary mb-0">Katalog dokumentów dostępnych dla mieszkańców.</p></header>
+      <div className="card shadow-sm"><div className="table-responsive"><table className="table table-hover align-middle mb-0"><thead><tr><th scope="col">Nazwa dokumentu</th><th scope="col">Przeznaczenie</th><th scope="col">Format</th><th scope="col"><span className="visually-hidden">Działania</span></th></tr></thead><tbody>{documents.map(doc => <tr key={doc.file}><th scope="row" className="fw-semibold">{doc.name}</th><td>{doc.purpose}</td><td><span className="badge text-bg-light border">{doc.format}</span></td><td className="text-end"><DocumentLinks file={doc.file} name={doc.name} /></td></tr>)}</tbody></table></div></div>
     </section>;
   }
 
@@ -74,8 +95,8 @@ export default async function Section({ params }: Props) {
     ];
     return <section className="container py-5">
       <nav aria-label="Okruszki"><ol className="breadcrumb small"><li className="breadcrumb-item"><Link href="/">Strona główna</Link></li><li className="breadcrumb-item active" aria-current="page">Statut i regulaminy</li></ol></nav>
-      <header className="placeholder-card p-4 p-md-5 mt-3 mb-4"><h1 className="display-6 fw-semibold">Statut i regulaminy</h1><p className="lead text-secondary mb-0">Aktualne zasady obowiązujące członków i mieszkańców spółdzielni.</p></header>
-      <div className="card shadow-sm"><div className="table-responsive"><table className="table table-hover align-middle mb-0"><thead><tr><th scope="col">Nazwa dokumentu</th><th scope="col">Przeznaczenie</th><th scope="col">Format</th><th scope="col"><span className="visually-hidden">Otwórz</span></th></tr></thead><tbody>{documents.map(doc => <tr key={doc.file}><th scope="row" className="fw-semibold">{doc.name}</th><td>{doc.purpose}</td><td><span className="badge text-bg-light border">{doc.format}</span></td><td className="text-end"><a className="btn btn-sm btn-outline-primary" href={doc.file} target="_blank" rel="noopener noreferrer">Otwórz</a></td></tr>)}</tbody></table></div></div>
+      <header className="placeholder-card p-4 p-md-5 mt-3 mb-4"><h1 className="display-6 fw-semibold">Statut i regulaminy</h1><p className="lead text-secondary mb-0">Demonstracyjny statut i regulaminy spółdzielni.</p></header>
+      <div className="card shadow-sm"><div className="table-responsive"><table className="table table-hover align-middle mb-0"><thead><tr><th scope="col">Nazwa dokumentu</th><th scope="col">Przeznaczenie</th><th scope="col">Format</th><th scope="col"><span className="visually-hidden">Działania</span></th></tr></thead><tbody>{documents.map(doc => <tr key={doc.file}><th scope="row" className="fw-semibold">{doc.name}</th><td>{doc.purpose}</td><td><span className="badge text-bg-light border">{doc.format}</span></td><td className="text-end"><DocumentLinks file={doc.file} name={doc.name} /></td></tr>)}</tbody></table></div></div>
     </section>;
   }
 
