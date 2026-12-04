@@ -4,6 +4,10 @@ const backend = process.env.API_INTERNAL_URL ?? "http://127.0.0.1:8080";
 
 const config: NextConfig = {
   poweredByHeader: false,
+  experimental: {
+    // Trzy załączniki po 5 MiB oraz metadane formularza multipart.
+    proxyClientMaxBodySize: "16mb",
+  },
   async rewrites() {
     // The browser uses one origin. Cookies pass through the Next.js proxy.
     return [{ source: "/api/:path*", destination: `${backend}/api/:path*` }];
