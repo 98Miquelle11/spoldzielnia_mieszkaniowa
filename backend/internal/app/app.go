@@ -20,6 +20,7 @@ import (
 	"mirmilowo/backend/internal/accounts"
 	"mirmilowo/backend/internal/announcements"
 	"mirmilowo/backend/internal/events"
+	"mirmilowo/backend/internal/requests"
 )
 
 type App struct {
@@ -29,6 +30,7 @@ type App struct {
 
 	events        *events.Repository
 	announcements *announcements.Repository
+	requests      *requests.Repository
 	dummyHash     []byte
 }
 
@@ -55,6 +57,7 @@ func New(db *sql.DB, origin string, secure bool) *App {
 		SecureCookies: secure,
 		events:        events.NewRepository(db),
 		announcements: announcements.NewRepository(db),
+		requests:      requests.NewRepository(db),
 		dummyHash:     hash,
 	}
 }
@@ -81,6 +84,17 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("GET /api/admin/users", a.RequireRole(admin, a.listResidentAccounts))
 	mux.HandleFunc("PATCH /api/admin/users/{id}/status", a.mutation(a.RequireRole(admin, a.decideResidentAccount)))
 	mux.HandleFunc("GET /api/admin/messages", a.RequireRole(admin, a.listAdminMessages))
+
+	resident := []string{accounts.RoleResident}
+	upload := a.requireOrigin(requireMediaType("multipart/form-data", a.RequireRole(resident, a.createResidentRequest)))
+	mux.HandleFunc("POST /api/resident/requests", upload)
+	mux.HandleFunc("GET /api/resident/requests", a.RequireRole(resident, a.listRequests))
+	mux.HandleFunc("GET /api/resident/requests/{id}", a.RequireRole(resident, a.getRequest))
+	mux.HandleFunc("GET /api/admin/requests", a.RequireRole(admin, a.listRequests))
+	mux.HandleFunc("GET /api/admin/requests/{id}", a.RequireRole(admin, a.getRequest))
+	mux.HandleFunc("PATCH /api/admin/requests/{id}/status", a.mutation(a.RequireRole(admin, a.changeRequestStatus)))
+	mux.HandleFunc("GET /api/requests/{id}/attachments/{attachment_id}",
+		a.RequireRole([]string{accounts.RoleAdmin, accounts.RoleResident}, a.downloadRequestAttachment))
 
 	mux.HandleFunc("POST /api/contact", a.mutation(a.createContactMessage))
 
