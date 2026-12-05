@@ -31,22 +31,24 @@ wyłącznie po to, aby otworzyć phpMyAdmin i zaimportować bazę.
 
 ## 1. Utwórz bazę
 
-W XAMPP uruchom MySQL oraz Apache. Otwórz http://localhost/phpmyadmin,
-wybierz zakładkę **Import** na poziomie serwera i wskaż `database/schema.sql`.
-Plik sam tworzy bazę `mirmilowo` oraz tabele `users`, `sessions` i `cultural_events`.
+W XAMPP uruchom MySQL oraz Apache. Otwórz http://localhost/phpmyadmin
+i utwórz bazę `mirmilowo` z porównywaniem `utf8mb4_unicode_ci`. Kliknij
+bazę `mirmilowo` w lewym panelu, przejdź do zakładki **Import** i wskaż
+`database/schema.sql`. Plik tworzy tabele w wybranej bazie.
 
 Alternatywnie w terminalu klienta MySQL:
 
 ```sql
+CREATE DATABASE IF NOT EXISTS mirmilowo CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE mirmilowo;
 SOURCE /pelna/sciezka/do/mirmilowo/database/schema.sql;
 ```
 
-Następnie zaimportuj `database/seed.sql`: dodaje trzy fikcyjne wydarzenia
-(opublikowane przyszłe, opublikowane archiwalne i ukryte). Dane przyszłe
-są ustalone na 21 listopada 2026; po tym terminie naturalnie trafią do archiwum.
-Dla istniejącej bazy z tabelami kont i sesji można zamiast pełnego schematu
-wykonać `database/migrations/001_cultural_events.sql` po wybraniu swojej bazy.
-Migracja dodaje brakującą tabelę; nie zmienia struktury już istniejącej tabeli.
+Opcjonalnie zaimportuj `database/seed.sql` do tej samej bazy, aby dodać
+przykładowe wydarzenia i ogłoszenia.
+
+Jeśli aktualizujesz istniejącą bazę z wcześniejszej wersji, wybierz ją i wykonaj
+brakujące migracje z `database/migrations/` w kolejności numeracji.
 
 `database/seed.sql` nie dodaje kont ze wspólnymi hasłami. Konta utworzysz w kroku 3.
 Ponowny import schematu nie usuwa danych. `IF NOT EXISTS` nie aktualizuje jednak
@@ -82,6 +84,30 @@ go run ./cmd/server
 ```
 
 Backend domyślnie nasłuchuje lokalnie na `127.0.0.1:8080`.
+
+### Windows blokuje `asm.exe`
+
+Jeśli `go run` zgłasza „Zasady kontroli aplikacji zablokowały ten plik” dla
+`asm.exe`, Windows zatrzymuje narzędzie Go przed kompilacją projektu.
+W PowerShellu uruchom poniższe polecenia. Ostatnie sprawdza sam asembler
+i działa również poza folderem projektu.
+
+```powershell
+where.exe go
+go version
+go env GOROOT GOTOOLDIR
+go tool asm -V
+```
+
+Sprawdź wpis z chwili wystąpienia błędu w **Podglądzie zdarzeń** w gałęzi
+**Dzienniki aplikacji i usług → Microsoft → Windows**. Szukaj `asm.exe`
+w **CodeIntegrity → Operational** (zdarzenie 3077) lub **AppLocker → EXE and DLL**
+(zdarzenie 8004). Na zarządzanym komputerze zgłoś ścieżkę, wersję Go i wpis
+administratorowi IT oraz poproś o dopuszczenie zatwierdzonej wersji narzędzi Go.
+Na własnym komputerze sprawdź, czy używasz aktualnego Go z oficjalnego
+[instalatora MSI](https://go.dev/dl/). Po aktualizacji otwórz nowy PowerShell
+i ponów test. Jeśli blokuje **Inteligentna kontrola aplikacji** w Windows 11,
+[Microsoft nie przewiduje wyjątku dla pojedynczej aplikacji](https://support.microsoft.com/pl-pl/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions).
 
 ## 3. Utwórz konta
 
@@ -167,7 +193,7 @@ frontend/app/               strony Next.js i CSS
 frontend/components/        menu, formularz i stan logowania
 frontend/lib/routes.ts      polskie tytuły, grupy i opisy
 database/schema.sql         struktura MySQL
-database/seed.sql           trzy fikcyjne wydarzenia
+database/seed.sql           przykładowe wydarzenia i ogłoszenia
 docs/                       opis migracji i dalszych etapów
 ```
 
