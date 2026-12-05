@@ -329,31 +329,24 @@ W przypadku korzystania z XAMPP należy wykonać następujące czynności:
 
    `http://localhost/phpmyadmin`
 
-4. Wybrać zakładkę **Import** na poziomie serwera.
-5. Wskazać plik `database/schema.sql` znajdujący się w katalogu projektu.
+4. Utworzyć bazę `mirmilowo` z porównywaniem `utf8mb4_unicode_ci`.
+5. Wybrać bazę `mirmilowo` w lewym panelu. W zakładce **Import** wskazać plik `database/schema.sql` z katalogu projektu.
 6. Wykonać import pliku.
 
-Plik `schema.sql` automatycznie tworzy bazę danych `mirmilowo` oraz wymagane tabele:
-
-- `users` – przechowuje konta użytkowników;
-- `sessions` – przechowuje informacje o sesjach użytkowników;
-- `cultural_events` – przechowuje dane dotyczące wydarzeń kulturalnych.
+Plik `schema.sql` tworzy w wybranej bazie między innymi tabele `users` dla kont,
+`sessions` dla sesji oraz `cultural_events` dla wydarzeń kulturalnych.
 
 Alternatywnie można wykonać import za pomocą terminala klienta MySQL:
 
 ```sql
+CREATE DATABASE IF NOT EXISTS mirmilowo CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE mirmilowo;
 SOURCE /pelna/sciezka/do/mirmilowo/database/schema.sql;
 ```
 
-Po zaimportowaniu struktury bazy należy zaimportować również plik `database/seed.sql`. Zawiera on trzy przykładowe wydarzenia: opublikowane przyszłe, opublikowane archiwalne oraz ukryte.
+Po zaimportowaniu struktury można wczytać plik `database/seed.sql` do tej samej bazy, aby dodać przykładowe wydarzenia i ogłoszenia.
 
-Dane przyszłych wydarzeń zostały ustalone na 21 listopada 2026 r. Po upływie tego terminu wydarzenia naturalnie trafią do archiwum.
-
-W przypadku istniejącej bazy danych zawierającej już tabele kont użytkowników i sesji można zamiast pełnego schematu wykonać migrację:
-
-`database/migrations/001_cultural_events.sql`
-
-Migrację należy wykonać po wybraniu właściwej bazy danych. Dodaje ona brakującą tabelę wydarzeń i nie zmienia struktury już istniejących tabel.
+W przypadku aktualizacji istniejącej bazy z wcześniejszej wersji należy wybrać ją i wykonać brakujące migracje z `database/migrations/` w kolejności numeracji.
 
 Plik `seed.sql` nie tworzy kont użytkowników. Konta administratora i mieszkańca zostaną utworzone w kolejnym etapie instalacji.
 
@@ -405,6 +398,8 @@ go run ./cmd/server
 Po poprawnym uruchomieniu w oknie terminala pojawi się komunikat potwierdzający start serwera API:
 
 `RRRR/MM/DD GG:MM:SS Mirmiłowo API: 127.0.0.1:8080; frontend: http://localhost:3000`
+
+Jeśli Windows blokuje `asm.exe`, skorzystaj z [instrukcji diagnostyki w README](README.md#windows-blokuje-asmexe).
 
 Terminal, w którym uruchomiono backend, musi pozostać otwarty podczas korzystania z aplikacji.
 
