@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="pl"><body>
+  return <html lang="pl" data-scroll-behavior="smooth"><body>
     <a href="#tresc" className="visually-hidden-focusable skip-link">Przejdź do treści</a>
     <AuthProvider><Header /><main id="tresc">{children}</main></AuthProvider>
     <footer className="footer border-top mt-5 py-4"><div className="container d-flex flex-column flex-md-row justify-content-between gap-2 small">

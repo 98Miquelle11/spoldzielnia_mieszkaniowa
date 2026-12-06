@@ -6,7 +6,7 @@ export type User = { id: number; email: string; role: "admin" | "mieszkaniec" };
 type State = { user: User | null; loading: boolean; error: string; setUser: (user: User | null) => void; reload: () => Promise<void> };
 const AuthContext = createContext<State | null>(null);
 
-export async function authRequest(path: "login" | "logout", body: object = {}) {
+export async function authRequest(path: "login" | "logout" | "register", body: object = {}) {
   const response = await fetch(`/api/auth/${path}`, {
     method: "POST", headers: { "Content-Type": "application/json" },
     credentials: "same-origin", body: JSON.stringify(body),
@@ -16,7 +16,7 @@ export async function authRequest(path: "login" | "logout", body: object = {}) {
   try { data = await response.json(); }
   catch { throw new Error("Nie można połączyć się z serwerem. Spróbuj ponownie później."); }
   if (!response.ok) throw new Error(data.error ?? "Nie udało się wykonać operacji.");
-  return data as { user?: User; ok?: boolean };
+  return data as { user?: User; ok?: boolean; status?: "pending" };
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
