@@ -32,18 +32,18 @@ Projekt ma charakter dydaktyczny i jest przeznaczony do lokalnego uruchamiania. 
 
 | Etap | Zakres | Stan na podstawie aktualnego kodu |
 | --- | --- | --- |
-| 1 | Repozytorium, struktura projektu, szkielet strony, nawigacja i README | **Wykonany** — elementy są obecne w projekcie |
-| 2 | Baza danych, konta użytkowników, logowanie, wylogowanie, role i uprawnienia | **W trakcie** — działa logowanie, odczyt sesji i wylogowanie przez API Go; dostępne jest tworzenie kont oraz trwałe sesje MySQL. |
-| 3 | Spółdzielnia: Struktura i Historia | Planowany |
-| 4 | Ogłoszenia: Imprezy kulturalne | **Wykonany w aktualnym zakresie** — działa publiczna lista wydarzeń, szczegóły, filtrowanie oraz panel administratora umożliwiający zarządzanie wydarzeniami. |
+| 1 | Repozytorium, struktura projektu, szkielet strony, nawigacja i README | **Wykonany** - elementy są obecne w projekcie |
+| 2 | Baza danych, konta użytkowników, logowanie, wylogowanie, role i uprawnienia | **wykonany** - dodano rejestrację mieszkańców z akceptacją przez administratora oraz statusy kont (`pending`, `active`, `rejected`). |
+| 3 | Spółdzielnia: Struktura i Historia | **wykonany** - strony „Struktura” i „Historia” zawierają treść demonstracyjną. |
+| 4 | Ogłoszenia: Imprezy kulturalne | **Wykonany w aktualnym zakresie** - działa publiczna lista wydarzeń, szczegóły, filtrowanie oraz panel administratora umożliwiający zarządzanie wydarzeniami. |
 | 5 | Ogłoszenia: Przetargi | Planowany |
 | 6 | Ogłoszenia: Wynajem | Planowany |
 | 7 | Kalendarz wydarzeń i terminów | Planowany |
 | 8 | Inwestycje | Planowany |
-| 9 | Strefa mieszkańca: Druki i wnioski, Statut i regulaminy | Planowany |
+| 9 | Strefa mieszkańca: Druki i wnioski, Statut i regulaminy | **wykonany** - 9 dokumentów demonstracyjnych do otwarcia i pobrania. |
 | 10 | Czat mieszkańców | Planowany |
 | 11 | E-mieszkaniec | Planowany |
-| 12 | Kontakt, integracja oraz testy końcowe | **Częściowo wykonany** — przygotowano podstawowe testy backendu i testy przeglądarkowe. Podstrona kontaktowa ma charakter informacyjny. |
+| 12 | Kontakt, integracja oraz testy końcowe | **częściowo wykonany**: dodano formularz kontaktowy zapisujący wiadomości w bazie oraz testy Playwright. |
 
 ### 2.2. Co jest już dostępne
 
@@ -67,8 +67,20 @@ W obecnej wersji projektu znajdują się:
 - obsługa pustych wyników wyszukiwania oraz błędów pobierania danych;
 - możliwość dodawania, edytowania, publikowania, ukrywania i usuwania wydarzeń przez administratora;
 - zabezpieczenie operacji administracyjnych poprzez weryfikację sesji i roli `admin` po stronie backendu Go.
+- samodzielna rejestracja mieszkańca pod adresem `/rejestracja`; nowe konto czeka na akceptację administratora;
+- panel administratora `/admin/uzytkownicy` do akceptowania i odrzucania kont mieszkańców;
+- składanie wniosków w E-mieszkańcu (`/wnioski/nowy`) i lista własnych wniosków (`/wnioski`);
+- do 3 załączników PDF, PNG lub JPEG po maks. 5 MiB; serwer sprawdza rzeczywisty typ pliku;
+- statusy wniosków (wysłany, w trakcie, zakończony, odrzucony) z historią zmian;
+- symulacja podpisu Profilem Zaufanym, bez skutków prawnych;
+- formularz kontaktowy na stronie `/kontakt`, zapisujący wiadomości w bazie;
+- strony „Struktura” i „Historia” z treścią demonstracyjną;
+- dokumenty do pobrania w „Druki i wnioski” oraz „Statut i regulaminy”;
+- publiczne API ogłoszeń (przetargi i wynajem) i strona szczegółów `/ogloszenia/{slug}`;
+- testy przeglądarkowe Playwright w katalogu `frontend/tests/`.
 
 **Ograniczenie zakresu:** pozostałe moduły opisane w dokumentacji nadal są planowane. Czat, wnioski, kalendarz i inne funkcjonalności wymagają dalszej implementacji.
+**Aktualizacja:** wnioski są już zaimplementowane. Do wykonania pozostają czat, kalendarz, inwestycje (API i widoki) oraz listy przetargów i wynajmu.
 
 ## 3. Funkcjonalności aplikacji — obecnie i docelowo
 
@@ -80,7 +92,7 @@ W obecnej wersji projektu znajdują się:
 
 ### 3.2. Spółdzielnia
 
-**Obecnie:** dostępne są pozycje nawigacji „Struktura” i „Historia”, prowadzące do stron zastępczych.
+**Obecnie:** obie strony zawierają już treść demonstracyjną — opis organów spółdzielni (walne zgromadzenie, zarząd, rada nadzorcza, administracja) oraz historię osiedla.
 
 **Docelowo:**
 
@@ -89,7 +101,7 @@ W obecnej wersji projektu znajdują się:
 
 ### 3.3. Ogłoszenia
 
-**Obecnie:** menu udostępnia odnośniki do „Imprez kulturalnych”, „Przetargów”, „Wynajmu” i „Kalendarza”. Moduł „Imprezy kulturalne” posiada już działającą obsługę danych, natomiast pozostałe moduły mają obecnie charakter informacyjny.
+**Obecnie:** dla przetargów i wynajmu przygotowano wspólną tabelę `announcements`, publiczne API `GET /api/announcements` oraz stronę szczegółów `/ogloszenia/{slug}`. Strony list `/przetargi` i `/wynajem` nadal są informacyjne.
 
 **Docelowo:**
 
@@ -100,13 +112,13 @@ W obecnej wersji projektu znajdują się:
 
 ### 3.4. Inwestycje
 
-**Obecnie:** odnośnik do strony zastępczej.
+**Obecnie:** dla przetargów i wynajmu przygotowano wspólną tabelę `announcements`, publiczne API `GET /api/announcements` oraz stronę szczegółów `/ogloszenia/{slug}`. Strony list `/przetargi` i `/wynajem` nadal są informacyjne.
 
 **Docelowo:** lista inwestycji realizowanych na osiedlu, ich opisy, szczegóły, statusy oraz postęp prac.
 
 ### 3.5. Strefa mieszkańca
 
-**Obecnie:** menu zawiera „Druki i wnioski”, „Statut i regulaminy” oraz „Czat mieszkańców”, ale wyświetlane są jedynie strony zastępcze. Te adresy nie są jeszcze chronione mechanizmem autoryzacji.
+**Obecnie:** „Druki i wnioski” oraz „Statut i regulaminy” udostępniają 9 dokumentów demonstracyjnych (katalog `frontend/public/dokumenty/`). Czat nadal jest stroną zastępczą.
 
 **Docelowo:**
 
@@ -115,10 +127,11 @@ W obecnej wersji projektu znajdują się:
 - **Czat mieszkańców** — komunikacja między uprawnionymi, zalogowanymi mieszkańcami; przewidziana jest możliwość moderacji.
 
 Dostęp do funkcji wymagających uwierzytelnienia powinien być sprawdzany po stronie serwera PHP, nie wyłącznie przez ukrywanie pozycji menu.
+Sprostowanie: projekt nie używa PHP. Uprawnienia są sprawdzane po stronie backendu Go za pomocą `RequireRole`.
 
 ### 3.6. E-mieszkaniec
 
-**Obecnie:** dostępny jest odnośnik oraz podstrona informacyjna bez obsługi wniosków.
+**Obecnie:** zalogowany mieszkaniec może już złożyć wniosek z załącznikami, wykonać symulację podpisu i śledzić status wniosku. Wniosek i załączniki widzi tylko ich właściciel oraz administrator. Administrator zmienia status przez API.
 
 **Docelowo:**
 
@@ -131,13 +144,13 @@ Dostęp do funkcji wymagających uwierzytelnienia powinien być sprawdzany po st
 
 ### 3.7. Kontakt
 
-**Obecnie:** dostępna jest strona zastępcza.
+**Obecnie:** na stronie `/kontakt` działa formularz kontaktowy. Wiadomości są zapisywane w tabeli `contact_messages`, a administrator odczytuje je przez `GET /api/admin/messages`.
 
 **Docelowo:** dane kontaktowe spółdzielni oraz formularz umożliwiający przesłanie wiadomości.
 
 ### 3.8. Konta i administracja
 
-**Obecnie:** dostępny jest formularz logowania, obsługa sesji użytkowników oraz możliwość wylogowania. Konta mieszkańców i administratorów są tworzone za pomocą narzędzia konsolowego. System rozróżnia role `mieszkaniec` i `admin`, a hasła są przechowywane w postaci skrótów bcrypt.
+**Obecnie:** rejestracja jest już zaimplementowana. Formularz `/rejestracja` tworzy konto mieszkańca ze statusem `pending`. Administrator akceptuje lub odrzuca je w panelu `/admin/uzytkownicy`. Logować się mogą tylko konta o statusie `active`.
 
 Dostępny jest również panel administracyjny wydarzeń pod adresem `/admin/wydarzenia`, który umożliwia dodawanie, edytowanie, publikowanie, ukrywanie i usuwanie wydarzeń.
 Operacje administracyjne są zabezpieczone po stronie backendu Go. Dostęp do endpointów `/api/admin/events` wymaga zalogowania i posiadania roli `admin`. Kontrola uprawnień realizowana jest za pomocą mechanizmu `RequireRole`.
