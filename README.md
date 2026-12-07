@@ -15,10 +15,16 @@ MySQL/MariaDB.
 - Panel wydarzeń administratora: lista ze statusem publikacji, tworzenie,
   edycja, publikowanie, ukrywanie i usuwanie z potwierdzeniem.
 - Przekierowania starych adresów `index.php?page=...`.
+- Rejestracja mieszkańców (`/rejestracja`) z akceptacją w panelu `/admin/uzytkownicy`.
+- E-mieszkaniec: wnioski z załącznikami, statusy i symulowany podpis (`/wnioski`).
+- Formularz kontaktowy zapisujący wiadomości w bazie.
+- Strony „Struktura”, „Historia”, „Druki i wnioski”, „Statut i regulaminy” z treścią.
+- Publiczne API ogłoszeń i strona szczegółów `/ogloszenia/{slug}`.
 
 Pozostałe moduły w pierwotnym repozytorium były jedynie planowane. Czat,
 wnioski, kalendarz oraz pozostałe rodzaje ogłoszeń nadal mają strony
 informacyjne. Migracja nie dodaje ich docelowej funkcjonalności.
+Aktualizacja: wnioski są już zaimplementowane. Stronami informacyjnymi pozostają czat, kalendarz, inwestycje oraz listy przetargów i wynajmu.
 
 ## Wymagania
 
@@ -195,6 +201,10 @@ frontend/lib/routes.ts      polskie tytuły, grupy i opisy
 database/schema.sql         struktura MySQL
 database/seed.sql           przykładowe wydarzenia i ogłoszenia
 docs/                       opis migracji i dalszych etapów
+database/migrations/        migracje SQL 001–007
+backend/internal/requests/  wnioski mieszkańców
+frontend/public/dokumenty/  wzory dokumentów
+frontend/tests/             testy Playwright
 ```
 
 ## Konfiguracja i utrzymanie
