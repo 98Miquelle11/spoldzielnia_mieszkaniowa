@@ -12,7 +12,7 @@
 
 **Zespół:** 12 osób  
 
-**Stan projektu:** etap 1 wykonany; etap 2 częściowo zaimplementowany; dostępny jest również panel administracyjny wydarzeń
+**Stan projektu:** etapy 1, 2 i 4 wykonane; etapy 3, 9, 11 i 12 w dużej części wykonane; etapy 5–8 i 10 w trakcie lub planowane
 
 ---
 
