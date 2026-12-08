@@ -57,20 +57,34 @@ dotychczasowe metody i format odpowiedzi.
 
 ### Ogłoszenia i inwestycje
 
-- `announcements` współdzieli pola `id, type, title, slug, content, status,
-  published_at, deadline_at, premises_description, contact_info, created_at,
-  updated_at`. `type` przyjmuje `TENDER` lub `RENTAL`; status to `DRAFT`,
-  `PUBLISHED` albo `ARCHIVED`. Przetarg wymaga terminu. Wynajem nie ma
-  terminu i wymaga opisu lokalu oraz kontaktu.
-- `GET /api/announcements` zwraca `{"items":[...]}` z opublikowanymi
-  rekordami. Status `PUBLISHED` jest jedynym warunkiem widoczności;
-  `published_at` służy do sortowania. Element listy zawiera `id, type, title,
-  deadline_at, details_url`. Dla wynajmu `deadline_at` wynosi `null`.
-  Przykładowa odpowiedź:
-  `{"items":[{"id":1,"type":"TENDER","title":"Przetarg na remont dachu","deadline_at":"2026-12-20T12:00:00Z","details_url":"/ogloszenia/przetarg-remont-dachu"},{"id":2,"type":"RENTAL","title":"Wynajem lokalu użytkowego","deadline_at":null,"details_url":"/ogloszenia/wynajem-lokalu-uzytkowego"}]}`.
-- `GET /api/announcements/{slug}` zwraca publiczne szczegóły wyłącznie
-  opublikowanego ogłoszenia. `details_url` prowadzi do działającej strony
-  `/ogloszenia/{slug}`. Nieopublikowane lub nieistniejące ogłoszenie daje 404.
+Oba rodzaje ogłoszeń są zapisywane w tabeli `announcements`. Typ to
+`TENDER` albo `RENTAL`, a status to `DRAFT`, `PUBLISHED` albo `ARCHIVED`.
+
+| Metoda i trasa | Parametry i wynik |
+| --- | --- |
+| `GET /api/announcements` | Publiczna lista opublikowanych ogłoszeń. Akceptuje `type=TENDER\|RENTAL`, `page`, `limit`. Element zawiera `id, type, title, deadline_at, details_url`. |
+| `GET /api/announcements/{slug}` lub `GET /api/announcements/id/{id}` | Publiczne szczegóły. Obie trasy zwracają 404 dla szkiców, ukrytych ogłoszeń i nieistniejących rekordów. |
+| `GET /api/admin/announcements` | Stronicowana lista wszystkich statusów dla administratora. Akceptuje `type`, `page`, `limit`. Element zawiera `id, type, title, status, deadline_at`. |
+| `GET /api/admin/announcements/{id}` | Pełny rekord do formularza administratora. |
+| `POST /api/admin/announcements` | Tworzy szkic i zwraca 201, `{id}` oraz nagłówek `Location`. |
+| `PUT /api/admin/announcements/{id}` | Zastępuje dane formularza i zwraca 204. Status pozostaje taki sam. |
+| `PATCH /api/admin/announcements/{id}/publication` | JSON `{"published":true}` publikuje, a `{"published":false}` ukrywa opublikowany wpis. Zwraca 204, także przy powtórzeniu tej samej operacji. |
+
+Publiczna lista jest sortowana malejąco według daty publikacji lub utworzenia
+oraz ID. Publiczne szczegóły zawierają `id, type, title, slug, content,
+deadline_at` oraz pola wynajmu, gdy są dostępne. Szczegóły w przeglądarce
+są dostępne pod `/ogloszenia/{slug}` i pod stałym adresem `/ogloszenia/id/{id}`.
+
+Formularz administratora przyjmuje `type, title, slug, content, deadline_at,
+premises_description, contact_info`. Tytuł ma do 200 znaków, a adres do 220
+małych liter ASCII, cyfr i pojedynczych myślników między częściami. Przetarg
+wymaga opisu i terminu RFC 3339. Oferta wynajmu wymaga opisu lokalu i danych
+kontaktowych, pozwala na dodatkowy opis i przekazuje `deadline_at: null`.
+Pola tekstowe przechowywane jako `TEXT` przyjmują do 65 535 bajtów. Dane
+niespełniające reguł zwracają 400, a zajęty adres zwraca 409 z kodem
+`announcement_slug_in_use`. Aktywna sesja administratora jest wymagana dla
+całego panelu API.
+
 - Model `investments` przygotowuje pola edytowane przez administratora:
   `title, description, budget, start_date, end_date, contractor, gallery_urls,
   status, progress`. Statusy to `PLANNING`, `IN_PROGRESS`, `COMPLETED`,
@@ -121,8 +135,16 @@ dotychczasowe metody i format odpowiedzi.
   wyłącznie określają dni w `Europe/Warsaw`. Element zawiera `id,
   category, title, starts_at, ends_at, href`. Kategorie to `event`,
   `important`, `urgent`, `request_deadline`, `survey_deadline`.
-- Terminy wydarzeń pochodzą z `cultural_events`, terminy ogłoszeń
-  z opublikowanych `announcements`. `calendar_entries` obejmuje
+- Gotowe źródło terminów ogłoszeń to
+  `GET /api/calendar/announcement-deadlines?from=2030-03-01&to=2030-04-01`.
+  Zakres jest półotwarty według dni w `Europe/Warsaw` i ma najwyżej 366 dni.
+  Odpowiedź zawiera `items` i `pagination` z opcjonalnymi parametrami
+  `page` i `limit`. Źródło zwraca terminy opublikowanych przetargów rosnąco
+  według terminu i ID. Punkt w czasie ma równe `starts_at` i `ends_at`.
+  Przykładowy element to
+  `{"id":"announcement:12","category":"important","title":"Przetarg na remont","starts_at":"2030-03-15T11:00:00Z","ends_at":"2030-03-15T11:00:00Z","href":"/ogloszenia/id/12"}`.
+- Terminy wydarzeń mają pochodzić z `cultural_events`. Planowana tabela
+  `calendar_entries` obejmuje
   pozostałe publiczne wpisy. Administrator zarządza nimi przez
   `GET/POST /api/admin/calendar` i `PUT/DELETE /api/admin/calendar/{id}`.
 
