@@ -62,7 +62,8 @@ struktury już istniejących tabel — dla przyszłych zmian przygotuj migracje 
 
 ## 2. Uruchom backend Go
 
-Otwórz PowerShell w folderze projektu, a następnie:
+Na Windows otwórz PowerShell w głównym folderze projektu. Najpierw zbuduj
+serwer jako `backend/server.exe`, a potem uruchom go w tym samym oknie.
 
 ```powershell
 cd backend
@@ -71,32 +72,41 @@ $env:DB_NAME = "mirmilowo"
 $env:DB_USER = "root"
 $env:DB_PASSWORD = ""
 $env:APP_ORIGIN = "http://localhost:3000"
-go mod download
-go run ./cmd/server
+go build -o .\server.exe ./cmd/server
+if ($LASTEXITCODE -eq 0) { .\server.exe }
 ```
 
-Wartości powyżej odpowiadają typowej lokalnej instalacji XAMPP. Jeśli konto root
-ma hasło lub serwer używa innego portu, wpisz własne wartości. Dostępne ustawienia
-opisuje `backend/.env.example`. Go czyta zmienne procesu; nie wczytuje tego pliku
-automatycznie.
+Wartości odpowiadają typowej lokalnej instalacji XAMPP. Jeśli konto `root`
+ma hasło lub baza działa na innym porcie, ustaw własne wartości. Dostępne
+ustawienia opisuje `backend/.env.example`. Go odczytuje zmienne z bieżącego
+procesu PowerShell.
 
-Na macOS/Linux odpowiednikiem ustawienia jest np.:
+Na macOS i Linuksie otwórz terminal w głównym folderze projektu i wykonaj
+polecenia poniżej.
 
 ```bash
+cd backend
 export DB_ADDR=127.0.0.1:3306 DB_NAME=mirmilowo DB_USER=root DB_PASSWORD=''
 export APP_ORIGIN=http://localhost:3000
-go mod download
 go run ./cmd/server
 ```
 
-Backend domyślnie nasłuchuje lokalnie na `127.0.0.1:8080`.
+Po starcie terminal pokaże `Mirmiłowo API: 127.0.0.1:8080`. Zostaw go otwartego.
+W drugim PowerShellu możesz sprawdzić, czy API łączy się z bazą. Pole `ok`
+powinno mieć wartość `True`.
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8080/api/health
+```
+
+Po zmianie kodu Go na Windows zatrzymaj serwer przez `Ctrl+C`, ponów kompilację
+i uruchom nowy plik.
 
 ### Windows blokuje `asm.exe`
 
-Jeśli `go run` zgłasza „Zasady kontroli aplikacji zablokowały ten plik” dla
-`asm.exe`, Windows zatrzymuje narzędzie Go przed kompilacją projektu.
-W PowerShellu uruchom poniższe polecenia. Ostatnie sprawdza sam asembler
-i działa również poza folderem projektu.
+Komunikat „Zasady kontroli aplikacji zablokowały ten plik” dla `asm.exe`
+oznacza, że Windows zatrzymał narzędzie Go w trakcie kompilacji. Sprawdź
+instalację poleceniami poniżej. Ostatnie działa także poza folderem projektu.
 
 ```powershell
 where.exe go
@@ -105,22 +115,59 @@ go env GOROOT GOTOOLDIR
 go tool asm -V
 ```
 
-Sprawdź wpis z chwili wystąpienia błędu w **Podglądzie zdarzeń** w gałęzi
-**Dzienniki aplikacji i usług → Microsoft → Windows**. Szukaj `asm.exe`
-w **CodeIntegrity → Operational** (zdarzenie 3077) lub **AppLocker → EXE and DLL**
-(zdarzenie 8004). Na zarządzanym komputerze zgłoś ścieżkę, wersję Go i wpis
-administratorowi IT oraz poproś o dopuszczenie zatwierdzonej wersji narzędzi Go.
-Na własnym komputerze sprawdź, czy używasz aktualnego Go z oficjalnego
-[instalatora MSI](https://go.dev/dl/). Po aktualizacji otwórz nowy PowerShell
-i ponów test. Jeśli blokuje **Inteligentna kontrola aplikacji** w Windows 11,
-[Microsoft nie przewiduje wyjątku dla pojedynczej aplikacji](https://support.microsoft.com/pl-pl/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions).
+Na własnym komputerze sprawdź wersję Go i ścieżkę z `where.exe go`. W razie
+potrzeby użyj [oficjalnego instalatora MSI](https://go.dev/dl/) i otwórz nowy
+PowerShell. Jeśli Windows nadal blokuje asembler, użyj diagnostyki poniżej.
+
+### Windows blokuje `server.exe`
+
+Komunikat o blokadzie po udanej kompilacji oznacza, że Windows zatrzymał gotowy
+program przed startem backendu. Polecenie `go run ./cmd/server` automatycznie
+buduje i uruchamia plik z folderu tymczasowego. Oddzielne `go build` i
+`.\server.exe` pozwalają sprawdzić oba etapy osobno. Plik wynikowy nadal
+podlega aktywnym zasadom Windows.
+
+Zaraz po wystąpieniu blokady sprawdź zdarzenie dla konkretnego pliku.
+
+```powershell
+Get-WinEvent -FilterHashtable @{
+    LogName = 'Microsoft-Windows-CodeIntegrity/Operational', 'Microsoft-Windows-AppLocker/EXE and DLL'
+    Id = 3077, 8004
+    StartTime = (Get-Date).AddMinutes(-30)
+} -ErrorAction SilentlyContinue |
+    Where-Object { $_.Message -match 'server\.exe|asm\.exe|create-user\.exe' } |
+    Format-List TimeCreated, Id, LogName, Message
+```
+
+- [Zdarzenie 3077](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/app-control-for-business/operations/event-id-explanations)
+  oznacza blokadę przez App Control. Identyfikator
+  [`0283ac0f-fff1-49ae-ada1-8a933130cad6`](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/app-control-for-business/operations/inbox-appcontrol-policies)
+  wskazuje politykę Inteligentnej kontroli aplikacji w Windows 11.
+- [Zdarzenie 8004](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/app-control-for-business/applocker/using-event-viewer-with-applocker)
+  oznacza, że plik zablokował AppLocker.
+
+Na własnym urządzeniu z Inteligentną kontrolą aplikacji użyj
+wersji podpisanej zaufanym certyfikatem albo środowiska, w którym możesz
+uruchamiać lokalne kompilacje.
+[Microsoft opisuje dostępne ustawienia i brak wyjątku dla jednego programu](https://support.microsoft.com/pl-pl/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions).
 
 ## 3. Utwórz konta
 
-W drugim terminalu (koniecznie drugim, nie wyłączaj pierwszego) przejdź do `backend` i ustaw te same zmienne bazy co w kroku 2.
-Zmienne PowerShell obowiązują tylko w terminalu, w którym je ustawiono.
+Otwórz drugi terminal, przejdź do folderu `backend` i ustaw tam zmienne
+`DB_*` z kroku 2. W PowerShellu na Windows zbuduj narzędzie i utwórz konta,
+jeśli kompilacja zakończyła się poprawnie.
 
 ```powershell
+go build -o .\create-user.exe ./cmd/create-user
+if ($LASTEXITCODE -eq 0) {
+    .\create-user.exe -email admin@example.test -role admin
+    .\create-user.exe -email mieszkaniec@example.test -role mieszkaniec
+}
+```
+
+Na macOS i Linuksie uruchom narzędzie poleceniami poniżej.
+
+```bash
 go run ./cmd/create-user -email admin@example.test -role admin
 go run ./cmd/create-user -email mieszkaniec@example.test -role mieszkaniec
 ```
@@ -238,9 +285,6 @@ nie zawiera metadanych `.git`; niczego nie opublikowano automatycznie na GitHub.
 
 
 ## Weryfikacja modułu wydarzeń
-
-Wymagania z `Robota(3).docx`, ustalone kontrakty, raport zmian i wyniki prób
-opisano w `docs/AUDYT_WYMAGAN.md` i `docs/WERYFIKACJA.md`.
 
 Aby uruchomić testy integracyjne i przeglądarkowe, uruchom MySQL/MariaDB,
 backend i produkcyjny frontend według instrukcji powyżej. Użyj osobnej bazy
