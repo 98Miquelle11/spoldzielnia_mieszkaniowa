@@ -118,7 +118,8 @@ całego panelu API.
   `GET /api/requests/{id}/attachments/{attachment_id}` wymaga właściciela
   lub administratora i potwierdzenia związku pliku z wnioskiem.
   Limity to 3 pliki na wniosek, 5 MiB na plik oraz formaty PDF, PNG
-  i JPEG. Serwer sprawdza typ z odczytanych danych. Pobrany plik jest
+  i JPEG. Serwer sprawdza nazwę, zgodność rozszerzenia z danymi i nagłówki formatu.
+  Pobrany plik jest
   wysyłany jako załącznik z `Cache-Control: private, no-store`.
   Zapis wniosku, wpisu historii i plików odbywa się w jednej transakcji.
 
@@ -152,11 +153,17 @@ całego panelu API.
 
 - Strony `/druki` i `/regulaminy` udostępniają wzory demonstracyjne
   z nazwą, formatem i celem. Prywatne załączniki obsługuje API wniosków.
-- `POST /api/contact` przyjmuje JSON `{name, email, subject, message}`
-  i zapisuje wiadomość. Zwraca 201 `{"ok":true}`. Administrator odczytuje
-  wpisy z listy `GET /api/admin/contact` i szczegółów
-  `GET /api/admin/contact/{id}`. `contact_messages` zachowuje wszystkie
-  pola formularza, `id` i `created_at`.
+- `POST /api/contact` przyjmuje JSON `{name, email, subject, message}`,
+  zapisuje wiadomość i zwraca 201 `{"status":"received"}`. Treść przyjmuje do
+  5000 znaków Unicode, a całe żądanie do 64 KiB.
+- `GET /api/admin/messages` zwraca stronicowaną listę z filtrem
+  `status=new`, `status=handled` albo `status=all` (domyślnie wszystkie).
+  `GET /api/admin/messages/{id}` zwraca szczegóły. Rekord zawiera pola
+  formularza oraz `id, created_at, handled_at, status`.
+- `PATCH /api/admin/messages/{id}/status` przyjmuje JSON
+  `{"status":"handled"}`, zapisuje czas obsłużenia i zwraca 204. Ponowienie
+  zwraca 204 i zachowuje pierwotny czas. Brak wiadomości zwraca 404.
+  Wszystkie trzy trasy skrzynki wymagają aktywnej sesji administratora.
 
 ## Kolejność migracji modułów
 
@@ -172,3 +179,4 @@ uzupełnij w `database/schema.sql`, a seed w wybranej bazie QA.
 | 005 | D4 | model `investments` |
 | 006, 007 | D3 | wnioski, historia statusów i załączniki |
 | 008, 009 | D5 | czat i dodatkowe wpisy kalendarza |
+| 010 | Kontakt | czas obsłużenia wiadomości |

@@ -84,6 +84,8 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("GET /api/admin/users", a.RequireRole(admin, a.listResidentAccounts))
 	mux.HandleFunc("PATCH /api/admin/users/{id}/status", a.mutation(a.RequireRole(admin, a.decideResidentAccount)))
 	mux.HandleFunc("GET /api/admin/messages", a.RequireRole(admin, a.listAdminMessages))
+	mux.HandleFunc("GET /api/admin/messages/{id}", a.RequireRole(admin, a.getAdminMessage))
+	mux.HandleFunc("PATCH /api/admin/messages/{id}/status", a.mutation(a.RequireRole(admin, a.markAdminMessageHandled)))
 
 	resident := []string{accounts.RoleResident}
 	upload := a.requireOrigin(requireMediaType("multipart/form-data", a.RequireRole(resident, a.createResidentRequest)))

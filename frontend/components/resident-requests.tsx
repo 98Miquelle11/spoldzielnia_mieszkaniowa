@@ -1,226 +1,216 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { useAuth } from "./auth";
+import { useEffect, useState, type FormEvent } from "react";
 import {
-  getRequests,
-  statusLabels,
-  statusClasses,
-  type ResidentRequest,
+    fetchRequest, formatRequestDate, requestApi, requestPath, requestTypes,
+    statusLabels, statusTransitions, RequestError,
+    type RequestDetails, type RequestList, type RequestMode, type RequestStatus,
 } from "@/lib/requests";
+import { useAuth } from "./auth";
 
-export function ResidentRequests() {
-  const { user, loading } = useAuth();
+const statusColors: Record<RequestStatus, string> = {
+    submitted: "text-bg-secondary", in_progress: "text-bg-primary",
+    closed: "text-bg-success", rejected: "text-bg-danger",
+};
 
-  const [requests, setRequests] = useState<ResidentRequest[]>([]);
-  const [fetching, setFetching] = useState(true);
-  const [error, setError] = useState("");
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(false);
+function StatusBadge({ status }: { status: RequestStatus }) {
+    return <span className={ `badge ${statusColors[status]}` }> { statusLabels[status]} </span>;
+}
 
-  const loadRequests = useCallback(async () => {
-    setFetching(true);
-    setError("");
+function errorMessage(error: unknown) {
+    return error instanceof RequestError ? error.message : "Nie udało się połączyć z serwerem.";
+}
 
-    try {
-      const data = await getRequests(page);
+function useRequestData<T>(path: string) {
+    const [data, setData] = useState<T>();
+    const [error, setError] = useState("");
+    const [loading, setLoading] = useState(true);
+    const [revision, setRevision] = useState(0);
 
-      if (!Array.isArray(data.items)) {
-        throw new Error(
-          "Nieprawidłowy format odpowiedzi serwera."
-        );
-      }
+    useEffect(() => {
+        const controller = new AbortController();
+        setLoading(true);
+        setError("");
+        fetchRequest<T>(path, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]) })
+            .then(result => { if (!controller.signal.aborted) setData(result); })
+            .catch(error => {
+                if (!controller.signal.aborted) {
+                    setData(undefined);
+                    setError(errorMessage(error));
+                }
+            })
+            .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+        return () => controller.abort();
+    }, [path, revision]);
 
-      setRequests(data.items);
-      setHasMore(data.pagination?.has_more ?? false);
-    } catch (err) {
-      setRequests([]);
-      setHasMore(false);
+    return { data, error, loading, reload: () => setRevision(value => value + 1) };
+}
 
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Nie udało się pobrać wniosków."
-      );
-    } finally {
-      setFetching(false);
+function RequestTable({ mode }: { mode: RequestMode }) {
+    const [page, setPage] = useState(1);
+    const { data, error, loading, reload } = useRequestData<RequestList>(`${requestApi(mode)}?page=${page}`);
+    const admin = mode === "admin";
+    if (loading) return <p role="status" > Wczytywanie wniosków…</p>;
+    return <section aria - labelledby="request-list-heading" >
+        <h2 id="request-list-heading" className = "h4 mb-3" > { admin? "Lista wniosków mieszkańców": "Złożone wnioski" } </h2>
+    {
+        error && <div className="alert alert-danger" role = "alert" >
+        { error } < button type = "button" className = "btn btn-sm btn-outline-danger" onClick = { reload } > Spróbuj ponownie </button>
+            </div>
     }
-  }, [page]);
+    {
+        data && (data.items.length === 0 ? <p>Brak wniosków na tej stronie.</p> :
+            < div className = "card table-responsive" >
+                <table className="table table-hover align-middle mb-0" >
+                    <thead><tr><th scope="col" > Temat wniosku < /th>{admin && <th scope="col">ID mieszkańca</th >} <th scope="col" > Data złożenia < /th><th scope="col">Status</th > </tr></thead >
+                        <tbody>{
+                            data.items.map(item => <tr key={ item.id } >
+                                <th scope="row" > <Link className="text-break" href = {`${requestPath[mode]}/${item.id}`} > { item.subject } < /Link></th >
+                    { admin && <td>{ item.user_id } </td>
+}
+<td><time dateTime={ item.created_at }> { formatRequestDate(item.created_at) } < /time></td >
+    <td><StatusBadge status={ item.status } /></td >
+        </tr>)}</tbody >
+        </table>
+        </div>
+    )}
+{
+    (page > 1 || data?.pagination.has_more) && <nav aria - label="Strony listy wniosków" className = "d-flex align-items-center gap-3 mt-3" >
+        <button className="btn btn-outline-secondary" type = "button" disabled = { page === 1
+} onClick = {() => setPage(current => current - 1)}> Poprzednia </button>
+    < span > Strona { page } </span>
+        < button className = "btn btn-outline-secondary" type = "button" disabled = {!data?.pagination.has_more} onClick = {() => setPage(current => current + 1)}> Następna </button>
+            </nav>}
+</section>;
+}
 
-  useEffect(() => {
-    if (user?.role === "mieszkaniec") {
-      void loadRequests();
+function RequestDetail({ mode, id }: { mode: RequestMode; id: string }) {
+    const path = `${requestApi(mode)}/${encodeURIComponent(id)}`;
+    const { data, error, loading, reload } = useRequestData<RequestDetails>(path);
+    const [busy, setBusy] = useState(false);
+    const [updateError, setUpdateError] = useState("");
+    const [notice, setNotice] = useState("");
+
+    async function updateStatus(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        const status = new FormData(event.currentTarget).get("status");
+        if (busy || !status) return;
+        setBusy(true);
+        setNotice("");
+        setUpdateError("");
+        try {
+            await fetchRequest(`${path}/status`, {
+                method: "PATCH", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ status }), signal: AbortSignal.timeout(15000),
+            });
+            setNotice("Status został zapisany.");
+            reload();
+        } catch (error) {
+            setUpdateError(errorMessage(error));
+            if (error instanceof RequestError && error.status === 409) reload();
+        } finally {
+            setBusy(false);
+        }
     }
-  }, [user, loadRequests]);
 
-  if (loading) {
-    return <p>Sprawdzanie sesji...</p>;
-  }
+    if (loading) return <p role="status" > Wczytywanie wniosku…</p>;
+    if (!data) return <div className="alert alert-danger" role = "alert" >
+    { error } < button type = "button" className = "btn btn-sm btn-outline-danger" onClick = { reload } > Spróbuj ponownie </button>
+        </div>;
 
-  if (!user || user.role !== "mieszkaniec") {
-    return (
-      <>
-        <div className="alert alert-warning">
-          Lista wniosków jest dostępna wyłącznie
-          dla zalogowanych mieszkańców.
-        </div>
-
-        <Link
-          href={user ? "/e-mieszkaniec" : "/login"}
-          className="btn btn-primary"
-        >
-          {user ? "Wróć" : "Przejdź do logowania"}
-        </Link>
-      </>
-    );
-  }
-
-  return (
-    <>
-      <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-        <p className="mb-0">
-          Tutaj możesz sprawdzić swoje złożone wnioski
-          oraz ich aktualne statusy.
-        </p>
-
-        <div className="d-flex flex-wrap gap-2">
-          <button
-            type="button"
-            className="btn btn-outline-primary"
-            disabled={fetching}
-            onClick={() => void loadRequests()}
-          >
-            Odśwież listę
-          </button>
-
-          <Link
-            href="/wnioski/nowy"
-            className="btn btn-primary"
-          >
-            Złóż nowy wniosek
-          </Link>
-        </div>
-      </div>
-
-      {error && (
-        <div className="alert alert-danger" role="alert">
-          {error}
-        </div>
-      )}
-
-      {fetching ? (
-        <p role="status">Pobieranie wniosków...</p>
-      ) : error ? null : requests.length === 0 ? (
-        <div className="card shadow-sm">
-          <div className="card-body p-4 text-center">
-            <h2 className="h5">
-              Brak złożonych wniosków
-            </h2>
-
-            <p className="text-secondary">
-              Na tej stronie pojawią się Twoje
-              wnioski po ich wysłaniu.
-            </p>
-
-            <Link
-              href="/wnioski/nowy"
-              className="btn btn-primary"
-            >
-              Złóż pierwszy wniosek
-            </Link>
-          </div>
-        </div>
-      ) : (
-        <div className="d-flex flex-column gap-3">
-          {requests.map(request => (
-            <article
-              key={request.id}
-              className="card shadow-sm"
-            >
-              <div className="card-body p-4">
-                <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
-                  <div>
-                    <small className="text-secondary">
-                      Wniosek nr {request.id}
-                    </small>
-
-                    <h2 className="h5 mt-1 mb-0">
-                      {request.subject}
-                    </h2>
-                  </div>
-
-                  <span
-                    className={`badge ${
-                      statusClasses[request.status] ??
-                      "text-bg-secondary"
-                    }`}
-                  >
-                    {statusLabels[request.status] ??
-                      request.status}
-                  </span>
-                </div>
-
-                <p className="text-secondary mb-2">
-                  Rodzaj:{" "}
-                  {request.type === "general"
-                    ? "Wniosek ogólny"
-                    : request.type}
-                </p>
-
-                <p className="text-secondary mb-3">
-                  Data złożenia:{" "}
-                  {new Date(
-                    request.created_at
-                  ).toLocaleString("pl-PL", {
-                    timeZone: "Europe/Warsaw",
-                  })}
-                </p>
-
-                <hr />
-
-                <h3 className="h6">
-                  Treść wniosku
-                </h3>
-
-                <p
-                  className="mb-0"
-                  style={{
-                    whiteSpace: "pre-wrap",
-                    overflowWrap: "anywhere",
-                  }}
-                >
-                  {request.description}
-                </p>
-              </div>
+    const admin = mode === "admin";
+    const next = statusTransitions[data.status];
+    return <>
+        <article className="card shadow-sm mb-4" >
+            <div className="card-body p-4" >
+                <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3" >
+                    <h2 className="h4 text-break mb-0" > { data.subject } < /h2><StatusBadge status={data.status} / >
+                        </div>
+                        < dl className = "row mb-3" >
+                            <dt className="col-sm-4" > Numer wniosku < /dt><dd className="col-sm-8">{data.id}</dd >
+                            { admin && <><dt className="col-sm-4" > ID mieszkańca < /dt><dd className="col-sm-8">{data.user_id}</dd > </>
+}
+<dt className="col-sm-4" > Typ sprawy < /dt><dd className="col-sm-8">{Object.hasOwn(requestTypes, data.type) ? requestTypes[data.type] : data.type}</dd >
+    <dt className="col-sm-4" > Data złożenia < /dt><dd className="col-sm-8"><time dateTime={data.created_at}>{formatRequestDate(data.created_at)}</time > </dd>
+{
+    data.signature_simulated_at && <>
+        <dt className="col-sm-4" > Symulacja podpisu < /dt><dd className="col-sm-8"><time dateTime={data.signature_simulated_at}>{formatRequestDate(data.signature_simulated_at)}</time > </dd>
+            </>
+}
+</dl>
+    < h3 className = "h5" > Opis </h3>
+        < p className = "text-break mb-0" style = {{ whiteSpace: "pre-wrap" }}> { data.description } </p>
+            </div>
             </article>
-          ))}
-        </div>
-      )}
+{
+    admin && <section className="card mb-4" >
+        <div className="card-body p-4" >
+            <h3 className="h5" > Zmiana statusu </h3>
+    { notice && <p className="alert alert-success" role = "status" > { notice } </p> }
+    { updateError && <p className="alert alert-danger" role = "alert" > { updateError } </p> }
+    {
+        next.length === 0 ? <p className="mb-0" > Wniosek ma status końcowy.</p> :
+            < form onSubmit = { updateStatus } key = { data.status } >
+                <fieldset disabled={ busy }>
+                    <label className="form-label" htmlFor = "next-status" > Nowy status </label>
+                        < div className = "d-flex flex-wrap gap-2" >
+                            <select className="form-select w-auto" id = "next-status" name = "status" defaultValue = "" required >
+                                <option value="" disabled > Wybierz status </option>
+        { next.map(status => <option key={ status } value = { status } > { statusLabels[status]} </option>) }
+        </select>
+            < button className = "btn btn-primary" type = "submit" > { busy? "Zapisywanie…": "Zapisz status" } </button>
+                </div>
+                </fieldset>
+                </form>
+    }
+    </div>
+        </section>
+}
+<section className="mb-4" >
+    <h3 className="h5" > Załączniki </h3>
+{
+    data.attachments.length === 0 ? <p>Brak załączników.</p> :
+        < ul className = "list-group" > {
+            data.attachments.map(file => <li className="list-group-item" key = { file.id } >
+                <a className="text-break" href = {`/api/requests/${data.id}/attachments/${file.id}`} download > Pobierz { file.filename } </a>
+                    < /li>)}</ul >
+      }
+</section>
+    < section >
+    <h3 className="h5" > Historia statusów </h3>
+        < ol className = "list-group list-group-numbered" >
+        {
+            data.history.map((change, index) => <li key={ index } className = "list-group-item" >
+                <StatusBadge status={ change.status } /> <time className="ms-2" dateTime = { change.created_at } > { formatRequestDate(change.created_at)
+        } </time>
+{ admin && <span className="ms-2 small text-body-secondary" > ID konta { change.changed_by } </span> }
+</li>)}
+</ol>
+    </section>
+    </>;
+}
 
-      {!error && (page > 1 || hasMore) && (
-        <div className="d-flex justify-content-center align-items-center gap-3 mt-4">
-          <button
-            type="button"
-            className="btn btn-outline-secondary btn-sm"
-            disabled={page === 1 || fetching}
-            onClick={() => setPage(page - 1)}
-          >
-            Poprzednia
-          </button>
+export function RequestsScreen({ mode, id }: { mode: RequestMode; id?: string }) {
+    const { user, loading, error } = useAuth();
+    const admin = mode === "admin";
+    const title = admin ? "Obsługa wniosków" : "Moje wnioski";
 
-          <span>Strona {page}</span>
-
-          <button
-            type="button"
-            className="btn btn-outline-secondary btn-sm"
-            disabled={!hasMore || fetching}
-            onClick={() => setPage(page + 1)}
-          >
-            Następna
-          </button>
-        </div>
-      )}
-    </>
-  );
+    return <section className="container py-5" >
+    { id && <Link className="d-inline-block mb-3" href = { requestPath[mode]} > Wróć do listy wniosków </Link>}
+<h1 className="display-6 fw-semibold mb-4" > { id? "Szczegóły wniosku": title } </h1>
+{
+    loading ? <p role="status" > Sprawdzanie sesji…</p>
+      : error ? <p role="alert" > { error } </p>
+      : !user ? <Link className="btn btn-primary" href = "/login" > Zaloguj się, aby zobaczyć wnioski </Link>
+      : user.role !== (admin ? "admin" : "mieszkaniec") ? (
+        !admin && !id ? <Link className= "btn btn-primary" href = { requestPath.admin } > Przejdź do obsługi wniosków </Link>
+          : <p className="alert alert-warning" role = "alert" > Brak uprawnień do tej strony.</p>
+    ) : id ? <RequestDetail key={ `${mode}:${user.id}:${id}` } mode = { mode } id = { id } />
+      : <div key={ `${mode}:${user.id}` }>
+        {!admin && <Link className="btn btn-primary mb-4" href = "/wnioski/nowy" > Złóż nowy wniosek </Link>
+}
+<RequestTable mode={ mode } />
+    </div>}
+</section>;
 }
