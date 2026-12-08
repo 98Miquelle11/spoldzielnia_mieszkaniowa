@@ -105,6 +105,15 @@ func (a *App) Handler() http.Handler {
 	)
 	mux.HandleFunc("GET /api/announcements", a.listPublishedAnnouncements)
 	mux.HandleFunc("GET /api/announcements/{slug}", a.getPublishedAnnouncement)
+	mux.HandleFunc("GET /api/announcements/id/{id}", a.getPublishedAnnouncementByID)
+	mux.HandleFunc("GET /api/calendar/announcement-deadlines", a.listAnnouncementDeadlines)
+
+	mux.HandleFunc("GET /api/admin/announcements", a.RequireRole(admin, a.listAdminAnnouncements))
+	mux.HandleFunc("GET /api/admin/announcements/{id}", a.RequireRole(admin, a.getAdminAnnouncement))
+	mux.HandleFunc("POST /api/admin/announcements", a.mutation(a.RequireRole(admin, a.createAnnouncement)))
+	mux.HandleFunc("PUT /api/admin/announcements/{id}", a.mutation(a.RequireRole(admin, a.updateAnnouncement)))
+	mux.HandleFunc("PATCH /api/admin/announcements/{id}/publication", a.mutation(a.RequireRole(admin, a.setAnnouncementPublication)))
+
 	mux.HandleFunc(
 		"GET /api/events/{id}",
 		a.getPublishedEvent,
