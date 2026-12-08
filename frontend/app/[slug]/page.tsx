@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ContactForm } from "@/components/contact-form";
+import { PublicAnnouncements } from "@/components/public-announcements";
 import { findRoute } from "@/lib/routes";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -28,6 +29,9 @@ export default async function Section({ params }: Props) {
   const route = findRoute(slug);
   if (!route) notFound();
   if (slug === "start") redirect("/");
+  if (slug === "przetargi" || slug === "wynajem") {
+    return <PublicAnnouncements key={slug} type={slug === "przetargi" ? "TENDER" : "RENTAL"} title={route.title} />;
+  }
 
   if (slug === "struktura") {
     return <section className="container py-5">
