@@ -1,8 +1,5 @@
-import type { Metadata } from "next";
-import { AdminAnnouncements } from "@/components/admin-announcements";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Panel ogłoszeń" };
-
-export default function AdminAnnouncementsPage() {
-  return <AdminAnnouncements />;
+export default function AnnouncementsPage() {
+  redirect("/admin/ogloszenia");
 }
