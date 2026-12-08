@@ -1,88 +1,31 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import type { AnnouncementKind, PublicAnnouncement } from "@/lib/announcements";
+import { formatEventDate } from "@/lib/events";
+import { AnnouncementPagination, useAnnouncementPage } from "./announcement-pagination";
 
-type AnnouncementType = "TENDER" | "RENTAL";
+export function PublicAnnouncements({ type, title }: { type: AnnouncementKind; title: string }) {
+  const [page, setPage] = useState(1);
+  const { data, error, loading, reload } = useAnnouncementPage<PublicAnnouncement>("/api/announcements", page, type);
 
-type Announcement = {
-  id: number;
-  type: AnnouncementType;
-  title: string;
-  deadline_at: string | null;
-  details_url: string;
-};
-
-const deadlineFormatter = new Intl.DateTimeFormat("pl-PL", {
-  dateStyle: "long",
-  timeStyle: "short",
-  timeZone: "Europe/Warsaw",
-});
-
-export function PublicAnnouncements({
-  type,
-  title,
-}: {
-  type: AnnouncementType;
-  title: string;
-}) {
-  const [items, setItems] = useState<Announcement[] | null>(null);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function load() {
-      try {
-        const response = await fetch("/api/announcements", {
-          signal: controller.signal,
-          cache: "no-store",
-        });
-
-        if (!response.ok) throw new Error("Błąd pobierania ogłoszeń");
-
-        const data = (await response.json()) as { items: Announcement[] };
-        if (!controller.signal.aborted) {
-          setItems(data.items.filter((item) => item.type === type));
-        }
-      } catch {
-        if (!controller.signal.aborted) setError(true);
-      }
-    }
-
-    void load();
-    return () => controller.abort();
-  }, [type]);
-
-  return (
-    <section className="container py-5">
-      <h1 className="mb-4">{title}</h1>
-
-      {error ? (
-        <p className="alert alert-danger" role="alert">
-          Nie udało się pobrać ogłoszeń. Odśwież stronę i spróbuj ponownie.
-        </p>
-      ) : items === null ? (
-        <p role="status">Ładowanie ogłoszeń…</p>
-      ) : items.length === 0 ? (
-        <p>Brak opublikowanych ogłoszeń.</p>
-      ) : (
-        <ul className="list-group">
-          {items.map((item) => (
-            <li className="list-group-item" key={item.id}>
-              <Link href={item.details_url}>{item.title}</Link>
-              {item.deadline_at && (
-                <p className="mb-0 mt-1">
-                  Termin składania ofert:{" "}
-                  <time dateTime={item.deadline_at}>
-                    {deadlineFormatter.format(new Date(item.deadline_at))}
-                  </time>
-                </p>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
+  return <section className="container py-5">
+    <h1 className="display-6 fw-semibold mb-4">{title}</h1>
+    {loading && <p role="status">Ładowanie ogłoszeń…</p>}
+    {error && <div className="alert alert-danger" role="alert">
+      {error}{" "}<button type="button" className="btn btn-sm btn-outline-danger" onClick={reload}>Spróbuj ponownie</button>
+    </div>}
+    {data && (data.items.length === 0 ? <p>Brak opublikowanych ogłoszeń.</p> :
+      <ul className="list-group">
+        {data.items.map(item => <li className="list-group-item p-3" key={item.id}>
+          <Link className="fw-semibold text-break" href={item.details_url}>{item.title}</Link>
+          {item.deadline_at && <p className="mb-0 mt-1">
+            Termin składania ofert: <time dateTime={item.deadline_at}>{formatEventDate(item.deadline_at)}</time>
+          </p>}
+        </li>)}
+      </ul>
+    )}
+    {!loading && <AnnouncementPagination page={page} hasMore={Boolean(data?.pagination.has_more)} changePage={setPage} />}
+  </section>;
 }
