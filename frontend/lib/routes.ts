@@ -25,6 +25,6 @@ export const cards = [
   { title: "Kalendarz", desc: "Terminy, spotkania i sprawy pilne.", slug: "kalendarz" },
   { title: "Inwestycje", desc: "Zmiany i prace na terenie osiedla.", slug: "inwestycje" },
   { title: "Strefa mieszkańca", desc: "Dokumenty, regulaminy i czat.", slug: "druki" },
-  { title: "E-mieszkaniec", desc: "Sprawy i wnioski online — moduł planowany.", slug: "e-mieszkaniec" },
+  { title: "E-mieszkaniec", desc: "Składanie wniosków i sprawdzanie ich statusu.", slug: "e-mieszkaniec" },
   { title: "Kontakt", desc: "Jak skontaktować się ze spółdzielnią.", slug: "kontakt" },
 ];

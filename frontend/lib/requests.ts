@@ -1,33 +1,5 @@
-export type RequestStatus =
-  | "submitted"
-  | "in_progress"
-  | "closed"
-  | "rejected";
-
-export type RequestInput = {
-  type: string;
-  subject: string;
-  description: string;
-  signature_simulated: boolean;
-};
-
-export type ResidentRequest = {
-  id: number;
-  type: string;
-  subject: string;
-  description: string;
-  status: RequestStatus;
-  created_at: string;
-};
-
-export type RequestPage = {
-  items: ResidentRequest[];
-  pagination?: {
-    page: number;
-    limit: number;
-    has_more: boolean;
-  };
-};
+export type RequestMode = "resident" | "admin";
+export type RequestStatus = "submitted" | "in_progress" | "closed" | "rejected";
 
 export const statusLabels: Record<RequestStatus, string> = {
   submitted: "Wysłany",
@@ -36,88 +8,75 @@ export const statusLabels: Record<RequestStatus, string> = {
   rejected: "Odrzucony",
 };
 
-export const statusClasses: Record<RequestStatus, string> = {
-  submitted: "text-bg-primary",
-  in_progress: "text-bg-warning",
-  closed: "text-bg-success",
-  rejected: "text-bg-danger",
+export const statusTransitions: Record<RequestStatus, RequestStatus[]> = {
+  submitted: ["in_progress", "rejected"],
+  in_progress: ["closed", "rejected"],
+  closed: [],
+  rejected: [],
 };
 
-export const MAX_ATTACHMENTS = 3;
+export const requestTypes: Record<string, string> = {
+  general: "Sprawa ogólna",
+  repair: "Awaria lub naprawa",
+  renovation: "Remont lokalu",
+  parking: "Miejsce parkingowe",
+};
 
+export type ResidentRequest = {
+  id: number;
+  user_id: number;
+  type: string;
+  subject: string;
+  description: string;
+  signature_simulated_at: string | null;
+  status: RequestStatus;
+  created_at: string;
+  updated_at: string;
+};
+
+export type RequestDetails = ResidentRequest & {
+  history: { status: RequestStatus; changed_by: number; created_at: string }[];
+  attachments: { id: number; filename: string; content_type: string; size_bytes: number }[];
+};
+
+export type RequestList = {
+  items: ResidentRequest[];
+  pagination: { has_more: boolean };
+};
+
+export const requestPath = { resident: "/wnioski", admin: "/admin/wnioski" };
+export const requestApi = (mode: RequestMode) => `/api/${mode}/requests`;
+
+export class RequestError extends Error {
+  constructor(public readonly status: number, message: string, public readonly fields: Record<string, string>) {
+    super(message);
+  }
+}
+
+export async function fetchRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await fetch(path, { ...options, cache: "no-store" });
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    throw new RequestError(response.status, data?.error ?? "Nie udało się wykonać operacji.", data?.fields ?? {});
+  }
+  return response.json();
+}
+
+const dateFormat = new Intl.DateTimeFormat("pl-PL", {
+  timeZone: "Europe/Warsaw", dateStyle: "medium", timeStyle: "short",
+});
+export const formatRequestDate = (value: string) => dateFormat.format(new Date(value));
+
+export const MAX_ATTACHMENTS = 3;
 export const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
-export const ALLOWED_FILE_TYPES = [
-  "application/pdf",
-  "image/png",
-  "image/jpeg",
-];
-
-async function requestApi<T>(
-  path: string = "",
-  init: RequestInit = {}
-): Promise<T> {
-  const response = await fetch(
-    `/api/resident/requests${path}`,
-    {
-      ...init,
-      credentials: "same-origin",
-      cache: "no-store",
-      signal: AbortSignal.timeout(30000),
-    }
-  );
-
-  if (response.status === 404) {
-    throw new Error(
-      "Moduł wniosków jest obecnie niedostępny."
-    );
-  }
-
-  let data;
-
-  try {
-    data = await response.json();
-  } catch {
-    throw new Error(
-      "Nie można odczytać odpowiedzi serwera."
-    );
-  }
-
-  if (!response.ok) {
-    throw new Error(
-      data.error ?? "Nie udało się wykonać operacji."
-    );
-  }
-
-  return data as T;
-}
-
-export async function createRequest(
-  input: RequestInput,
-  attachments: File[]
-) {
-  const formData = new FormData();
-
-  formData.append(
-    "request",
-    JSON.stringify(input)
-  );
-
-  for (const file of attachments) {
-    formData.append("attachments", file);
-  }
-
-  return requestApi<{
-    id: number;
-    status: RequestStatus;
-  }>("", {
-    method: "POST",
-    body: formData,
+export function createRequest(input: {
+  type: string; subject: string; description: string; signature_simulated: boolean;
+}, attachments: File[]) {
+  const body = new FormData();
+  body.set("request", JSON.stringify(input));
+  for (const file of attachments) body.append("attachments", file);
+  return fetchRequest<{ id: number; status: RequestStatus }>(requestApi("resident"), {
+    method: "POST", body, signal: AbortSignal.timeout(30000),
   });
-}
-
-export async function getRequests(page = 1) {
-  return requestApi<RequestPage>(
-    `?page=${page}&limit=20`
-  );
 }
