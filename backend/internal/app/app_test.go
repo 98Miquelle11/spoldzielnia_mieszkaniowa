@@ -292,12 +292,12 @@ func TestAdminMessagesRequiresAdminAndReturnsList(t *testing.T) {
 	adminCookie := &http.Cookie{Name: cookieName, Value: strings.Repeat("2", 64)}
 	mock.ExpectQuery("SELECT u.id.*FROM sessions s.*JOIN users u").WithArgs(tokenHash(adminCookie.Value)).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "email", "role"}).AddRow(1, "admin@example.test", "admin"))
-	mock.ExpectQuery(regexp.QuoteMeta("SELECT id, name, email, subject, message, created_at FROM contact_messages ORDER BY id DESC LIMIT ? OFFSET ?")).
+	mock.ExpectQuery(regexp.QuoteMeta("SELECT id, name, email, subject, message, created_at, handled_at FROM contact_messages ORDER BY id DESC LIMIT ? OFFSET ?")).
 		WithArgs(21, 0).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "name", "email", "subject", "message", "created_at"}).
-			AddRow(3, "Jan", "jan@example.test", "Temat", "Treść", time.Now().UTC()))
+		WillReturnRows(sqlmock.NewRows([]string{"id", "name", "email", "subject", "message", "created_at", "handled_at"}).
+			AddRow(3, "Jan", "jan@example.test", "Temat", "Treść", time.Now().UTC(), nil))
 	w = request(a, "GET", "/api/admin/messages", "", adminCookie)
-	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"items":[`) || !strings.Contains(w.Body.String(), `"email":"jan@example.test"`) {
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"items":[`) || !strings.Contains(w.Body.String(), `"email":"jan@example.test"`) || !strings.Contains(w.Body.String(), `"status":"new"`) {
 		t.Fatalf("admin message list: %d %s", w.Code, w.Body)
 	}
 }

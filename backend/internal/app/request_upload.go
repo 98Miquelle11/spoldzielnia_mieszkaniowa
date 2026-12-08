@@ -3,10 +3,13 @@ package app
 import (
 	"bytes"
 	"errors"
+	"image/jpeg"
+	"image/png"
 	"io"
 	"mime"
 	"mime/multipart"
 	"net/http"
+	"path"
 	"regexp"
 	"strings"
 	"unicode"
@@ -25,6 +28,8 @@ const (
 var (
 	errUploadSize = errors.New("Przekroczono limit rozmiaru. Załącznik może mieć najwyżej 5 MiB.")
 	requestType   = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,49}$`)
+	deviceName    = regexp.MustCompile(`(?i)^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])$`)
+	pdfHeader     = regexp.MustCompile(`^%PDF-[12]\.[0-9][\r\n]`)
 )
 
 func multipartReadError(err error) error {
@@ -48,8 +53,11 @@ func readUploadPart(part *multipart.Part, limit int64) ([]byte, error) {
 
 func readAttachment(part *multipart.Part, name string) (requests.Attachment, error) {
 	var file requests.Attachment
+	base, _, _ := strings.Cut(name, ".")
 	if name == "" || name == "." || name == ".." || strings.TrimSpace(name) != name ||
-		strings.ContainsAny(name, "/\\:") || strings.ContainsFunc(name, unicode.IsControl) ||
+		strings.ContainsAny(name, `/\:<>"|?*`) || strings.HasSuffix(name, ".") ||
+		deviceName.MatchString(strings.TrimSpace(base)) ||
+		strings.ContainsFunc(name, func(r rune) bool { return unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r) }) ||
 		!utf8.ValidString(name) || utf8.RuneCountInString(name) > 255 {
 		return file, errors.New("Nieprawidłowa nazwa załącznika.")
 	}
@@ -57,15 +65,37 @@ func readAttachment(part *multipart.Part, name string) (requests.Attachment, err
 	if err != nil {
 		return file, err
 	}
-	contentType := http.DetectContentType(data)
-	switch contentType {
-	case "application/pdf", "image/png", "image/jpeg":
-	default:
-		return file, errors.New("Dozwolone są wyłącznie załączniki PDF, PNG i JPEG.")
+	contentType := attachmentContentType(name, data)
+	if contentType == "" {
+		return file, errors.New("Dozwolone są wyłącznie załączniki PDF, PNG i JPEG z rozszerzeniem zgodnym z zawartością.")
 	}
 	file.AttachmentInfo = requests.AttachmentInfo{Filename: name, ContentType: contentType, SizeBytes: len(data)}
 	file.Payload = data
 	return file, nil
+}
+
+func attachmentContentType(name string, data []byte) string {
+	extension := strings.ToLower(path.Ext(name))
+	contentType := http.DetectContentType(data)
+	switch contentType {
+	case "application/pdf":
+		if extension == ".pdf" && pdfHeader.Match(data) && bytes.HasSuffix(bytes.TrimSpace(data), []byte("%%EOF")) {
+			return contentType
+		}
+	case "image/png":
+		if extension == ".png" {
+			if _, err := png.DecodeConfig(bytes.NewReader(data)); err == nil {
+				return contentType
+			}
+		}
+	case "image/jpeg":
+		if extension == ".jpg" || extension == ".jpeg" {
+			if _, err := jpeg.DecodeConfig(bytes.NewReader(data)); err == nil {
+				return contentType
+			}
+		}
+	}
+	return ""
 }
 
 func readRequestUpload(r *http.Request) (requests.Input, []requests.Attachment, error) {

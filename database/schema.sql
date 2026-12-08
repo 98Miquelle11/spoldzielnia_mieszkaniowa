@@ -85,6 +85,7 @@ CREATE TABLE IF NOT EXISTS contact_messages (
   subject VARCHAR(200) NOT NULL,
   message TEXT NOT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  handled_at DATETIME(6) NULL COMMENT 'UTC',
   PRIMARY KEY (id),
   KEY contact_messages_created_id (created_at, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
