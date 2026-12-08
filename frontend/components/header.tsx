@@ -49,6 +49,9 @@ export function Header() {
             {auth.user?.role === "admin" && <li className="nav-item">
               <Link className={`nav-link${pathname.startsWith("/admin/uzytkownicy") ? " active" : ""}`} href="/admin/uzytkownicy" aria-current={pathname.startsWith("/admin/uzytkownicy") ? "page" : undefined}>Użytkownicy</Link>
             </li>}
+            {auth.user?.role === "admin" && <li className="nav-item">
+              <Link className={`nav-link${pathname === "/admin/ogloszenia" ? " active" : ""}`} href="/admin/ogloszenia" aria-current={pathname === "/admin/ogloszenia" ? "page" : undefined}>Panel ogłoszeń</Link>
+            </li>}
             {auth.user?.role === "admin" && <li className="nav-item d-flex align-items-center px-lg-2">
               <span className="badge admin-role-badge">Administrator</span>
             </li>}
