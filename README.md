@@ -248,7 +248,7 @@ frontend/lib/routes.ts      polskie tytuły, grupy i opisy
 database/schema.sql         struktura MySQL
 database/seed.sql           przykładowe wydarzenia i ogłoszenia
 docs/                       opis migracji i dalszych etapów
-database/migrations/        migracje SQL 001–007
+database/migrations/        migracje SQL 001–011
 backend/internal/requests/  wnioski mieszkańców
 frontend/public/dokumenty/  wzory dokumentów
 frontend/tests/             testy Playwright

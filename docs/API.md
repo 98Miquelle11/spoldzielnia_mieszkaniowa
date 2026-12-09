@@ -62,28 +62,45 @@ Oba rodzaje ogłoszeń są zapisywane w tabeli `announcements`. Typ to
 
 | Metoda i trasa | Parametry i wynik |
 | --- | --- |
-| `GET /api/announcements` | Publiczna lista opublikowanych ogłoszeń. Akceptuje `type=TENDER\|RENTAL`, `page`, `limit`. Element zawiera `id, type, title, deadline_at, details_url`. |
+| `GET /api/announcements` | Publiczna lista opublikowanych ogłoszeń. Akceptuje `type=TENDER\|RENTAL`, `page`, `limit` oraz filtry opisane niżej. Element zawiera `id, type, title, deadline_at, procedure_status, rental_type, area, price, availability, details_url`. |
 | `GET /api/announcements/{slug}` lub `GET /api/announcements/id/{id}` | Publiczne szczegóły. Obie trasy zwracają 404 dla szkiców, ukrytych ogłoszeń i nieistniejących rekordów. |
-| `GET /api/admin/announcements` | Stronicowana lista wszystkich statusów dla administratora. Akceptuje `type`, `page`, `limit`. Element zawiera `id, type, title, status, deadline_at`. |
+| `GET /api/announcements/id/{id}/documents/{document_id}` | Publiczne przekierowanie do dokumentu tylko wtedy, gdy dokument należy do opublikowanego przetargu; pozostałe przypadki zwracają 404. |
+| `GET /api/admin/announcements` | Stronicowana lista wszystkich statusów dla administratora. Akceptuje `type`, `page`, `limit`. Element zawiera status postępowania i parametry wynajmu. |
 | `GET /api/admin/announcements/{id}` | Pełny rekord do formularza administratora. |
 | `POST /api/admin/announcements` | Tworzy szkic i zwraca 201, `{id}` oraz nagłówek `Location`. |
 | `PUT /api/admin/announcements/{id}` | Zastępuje dane formularza i zwraca 204. Status pozostaje taki sam. |
 | `PATCH /api/admin/announcements/{id}/publication` | JSON `{"published":true}` publikuje, a `{"published":false}` ukrywa opublikowany wpis. Zwraca 204, także przy powtórzeniu tej samej operacji. |
 
 Publiczna lista jest sortowana malejąco według daty publikacji lub utworzenia
-oraz ID. Publiczne szczegóły zawierają `id, type, title, slug, content,
-deadline_at` oraz pola wynajmu, gdy są dostępne. Szczegóły w przeglądarce
-są dostępne pod `/ogloszenia/{slug}` i pod stałym adresem `/ogloszenia/id/{id}`.
+oraz ID. Filtry przetargów: `procedure_status=ANNOUNCED|IN_PROGRESS|EVALUATION|CLOSED|CANCELLED`
+i `deadline_status=ACTIVE|ARCHIVED` (termin odpowiednio nieupłynięty lub miniony).
+Filtry wynajmu: `rental_type=PREMISES|PARKING_SPACE|ROOM`, `min_area`, `max_area`,
+`min_price`, `max_price` oraz `availability=AVAILABLE|RESERVED|RENTED`.
+Zakresy są inkluzywne. Nie można łączyć filtrów dla obu rodzajów ogłoszeń.
+
+Publiczne szczegóły zawierają `id, type, title, slug, content, deadline_at`,
+`procedure_status`, parametry wynajmu, jeśli dotyczą ogłoszenia, oraz listę
+dokumentów przetargowych. Dokument publiczny zawiera `id, name, file_type,
+download_url`, bez ujawniania źródłowego URL. Szczegóły w przeglądarce są
+dostępne pod `/ogloszenia/{slug}` i `/ogloszenia/id/{id}`.
 
 Formularz administratora przyjmuje `type, title, slug, content, deadline_at,
-premises_description, contact_info`. Tytuł ma do 200 znaków, a adres do 220
-małych liter ASCII, cyfr i pojedynczych myślników między częściami. Przetarg
-wymaga opisu i terminu RFC 3339. Oferta wynajmu wymaga opisu lokalu i danych
-kontaktowych, pozwala na dodatkowy opis i przekazuje `deadline_at: null`.
-Pola tekstowe przechowywane jako `TEXT` przyjmują do 65 535 bajtów. Dane
-niespełniające reguł zwracają 400, a zajęty adres zwraca 409 z kodem
-`announcement_slug_in_use`. Aktywna sesja administratora jest wymagana dla
-całego panelu API.
+procedure_status, documents, rental_type, area, price, availability,
+premises_description, contact_info`. `procedure_status` przyjmuje
+`ANNOUNCED, IN_PROGRESS, EVALUATION, CLOSED, CANCELLED`. Dokument to
+`{name, url, file_type}` z adresem HTTP/HTTPS; lista może zawierać do 10 pozycji
+i jest zastępowana przy każdej edycji. Dokumenty są pobierane przez endpoint
+sprawdzający, czy przetarg jest opublikowany. `rental_type` przyjmuje
+`PREMISES, PARKING_SPACE, ROOM`, a `availability` `AVAILABLE, RESERVED, RENTED`.
+`area` (m²) i `price` (zł/miesiąc) są opcjonalnymi wartościami dziesiętnymi
+z najwyżej dwoma miejscami po przecinku.
+Przetarg wymaga opisu i terminu RFC 3339. Oferta wynajmu wymaga opisu lokalu
+i danych kontaktowych, pozwala na dodatkowy opis i przekazuje `deadline_at: null`.
+Tytuł ma do 200 znaków, a adres do 220 małych liter ASCII, cyfr i pojedynczych
+myślników między częściami. Pola tekstowe typu `TEXT` przyjmują do 65 535
+bajtów. Dane niespełniające reguł zwracają 400, a zajęty adres zwraca 409
+z kodem `announcement_slug_in_use`. Aktywna sesja administratora jest wymagana
+dla całego panelu API.
 
 - Model `investments` przygotowuje pola edytowane przez administratora:
   `title, description, budget, start_date, end_date, contractor, gallery_urls,
@@ -180,3 +197,4 @@ uzupełnij w `database/schema.sql`, a seed w wybranej bazie QA.
 | 006, 007 | D3 | wnioski, historia statusów i załączniki |
 | 008, 009 | D5 | czat i dodatkowe wpisy kalendarza |
 | 010 | Kontakt | czas obsłużenia wiadomości |
+| 011 | Ogłoszenia | status postępowania, parametry wynajmu i dokumenty przetargowe |

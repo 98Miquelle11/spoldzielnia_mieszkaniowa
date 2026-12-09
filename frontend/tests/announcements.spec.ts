@@ -19,11 +19,13 @@ test("API zapisuje oba rodzaje ogłoszeń, kontroluje publikację i zwraca termi
   const reader = await playwright.request.newContext({ baseURL });
   const tender = {
     type: "TENDER", title: "Testowy przetarg", slug: `test-przetarg-${randomUUID()}`, content: "Zakres remontu",
-    deadline_at: "2030-03-31T00:00:00+01:00",
+    deadline_at: "2030-03-31T00:00:00+01:00", procedure_status: "EVALUATION",
+    documents: [{ name: "Specyfikacja", url: "https://docs.example.test/spec.pdf", file_type: "PDF" }],
   };
   const rental = {
     type: "RENTAL", title: "Testowy wynajem", slug: `test-wynajem-${randomUUID()}`,
     premises_description: "Lokal użytkowy 40 m²", contact_info: "lokal@example.test",
+    rental_type: "PREMISES", area: 40.5, price: 1800, availability: "AVAILABLE",
   };
   const ids: number[] = [];
   try {
@@ -45,6 +47,11 @@ test("API zapisuje oba rodzaje ogłoszeń, kontroluje publikację i zwraca termi
       [{ ...rental, premises_description: "" }, "premises_description"],
       [{ ...rental, contact_info: "" }, "contact_info"],
       [{ ...rental, deadline_at: tender.deadline_at }, "deadline_at"],
+      [{ ...tender, procedure_status: "UNKNOWN" }, "procedure_status"],
+      [{ ...tender, documents: [{ name: "Nieprawidłowy", url: "javascript:alert(1)", file_type: "PDF" }] }, "documents"],
+      [{ ...rental, rental_type: "OTHER" }, "rental_type"],
+      [{ ...rental, area: -1 }, "area"],
+      [{ ...rental, availability: "UNKNOWN" }, "availability"],
       [{ ...tender, slug: "../zly-adres" }, "slug"],
     ] as const) {
       const bad = await editor.post(api, { headers, data });
@@ -85,7 +92,13 @@ test("API zapisuje oba rodzaje ogłoszeń, kontroluje publikację i zwraca termi
       expect((await request.get(`${publicApi}/${slug}`)).status()).toBe(404);
     }
     expect((await deadlines()).map((item: { id: string }) => item.id)).not.toContain(`announcement:${tenderID}`);
-    expect((await editor.get(`${api}/${tenderID}`).then(response => response.json())).status).toBe("DRAFT");
+    const adminTender = await editor.get(`${api}/${tenderID}`).then(response => response.json());
+    expect(adminTender).toMatchObject({
+      status: "DRAFT", procedure_status: "EVALUATION",
+      documents: [{ name: "Specyfikacja", url: "https://docs.example.test/spec.pdf", file_type: "PDF" }],
+    });
+    const documentID = adminTender.documents[0].id;
+    expect((await request.get(`/api/announcements/id/${tenderID}/documents/${documentID}`, { maxRedirects: 0 })).status()).toBe(404);
     const duplicate = await editor.post(api, { headers, data: tender });
     expect(duplicate.status()).toBe(409);
     expect(await duplicate.json()).toMatchObject({ code: "announcement_slug_in_use" });
@@ -95,12 +108,26 @@ test("API zapisuje oba rodzaje ogłoszeń, kontroluje publikację i zwraca termi
     await publication(outsideID, true);
     const publicTender = await request.get(`${publicApi}/id/${tenderID}`);
     expect(publicTender.status()).toBe(200);
-    expect(await publicTender.json()).toMatchObject({ content: tender.content, deadline_at: "2030-03-30T23:00:00Z" });
+    expect(await publicTender.json()).toMatchObject({
+      content: tender.content, deadline_at: "2030-03-30T23:00:00Z", procedure_status: "EVALUATION",
+      documents: [{ name: "Specyfikacja", file_type: "PDF", download_url: `/api/announcements/id/${tenderID}/documents/${documentID}` }],
+    });
+    const documentResponse = await request.get(`/api/announcements/id/${tenderID}/documents/${documentID}`, { maxRedirects: 0 });
+    expect(documentResponse.status()).toBe(302);
+    expect(documentResponse.headers().location).toBe("https://docs.example.test/spec.pdf");
     const publicRental = await request.get(`${publicApi}/${rental.slug}`);
     expect(publicRental.status()).toBe(200);
     expect(await publicRental.json()).toMatchObject({
       premises_description: rental.premises_description, contact_info: rental.contact_info, deadline_at: null,
+      rental_type: "PREMISES", area: 40.5, price: 1800, availability: "AVAILABLE",
     });
+    const rentalFilters = new URLSearchParams({
+      type: "RENTAL", rental_type: "PREMISES", min_area: "40", max_price: "2000", availability: "AVAILABLE",
+    });
+    const filteredRental = await request.get(`${publicApi}?${rentalFilters}`).then(response => response.json());
+    expect(filteredRental.items.map((item: { id: number }) => item.id)).toContain(rentalID);
+    const tenderFilters = await request.get(`${publicApi}?type=TENDER&procedure_status=EVALUATION&deadline_status=ACTIVE`).then(response => response.json());
+    expect(tenderFilters.items.map((item: { id: number }) => item.id)).toContain(tenderID);
     const calendar = await deadlines();
     expect(calendar).toEqual(expect.arrayContaining([{
       id: `announcement:${tenderID}`, category: "important", title: tender.title,
@@ -109,10 +136,14 @@ test("API zapisuje oba rodzaje ogłoszeń, kontroluje publikację i zwraca termi
     expect(calendar.map((item: { id: string }) => item.id)).not.toContain(`announcement:${outsideID}`);
     expect(calendar.map((item: { id: string }) => item.id)).not.toContain(`announcement:${rentalID}`);
 
-    const edited = { ...tender, content: "Nowy zakres remontu", deadline_at: "2030-03-31T23:59:00+02:00" };
+    const edited = {
+      ...tender, content: "Nowy zakres remontu", deadline_at: "2030-03-31T23:59:00+02:00",
+      procedure_status: "CLOSED", documents: [{ name: "Wynik", url: "https://docs.example.test/result.pdf", file_type: "PDF" }],
+    };
     expect((await editor.put(`${api}/${tenderID}`, { headers, data: edited })).status()).toBe(204);
     expect(await request.get(`${publicApi}/${tender.slug}`).then(response => response.json())).toMatchObject({
-      content: edited.content, deadline_at: "2030-03-31T21:59:00Z",
+      content: edited.content, deadline_at: "2030-03-31T21:59:00Z", procedure_status: "CLOSED",
+      documents: [{ name: "Wynik", file_type: "PDF" }],
     });
     expect((await deadlines()).find((item: { id: string }) => item.id === `announcement:${tenderID}`)).toMatchObject({
       starts_at: "2030-03-31T21:59:00Z",
@@ -199,6 +230,10 @@ test("administrator tworzy, edytuje, publikuje i ukrywa ofertę w przeglądarce"
     await page.getByRole("button", { name: "Dodaj ogłoszenie" }).click();
     await page.getByLabel("Typ ogłoszenia").selectOption("RENTAL");
     await page.getByLabel("Tytuł", { exact: true }).fill(title);
+    await page.getByLabel("Rodzaj oferty").selectOption("ROOM");
+    await page.getByLabel("Powierzchnia (m², opcjonalnie)").fill("42.5");
+    await page.getByLabel("Cena miesięczna (zł, opcjonalnie)").fill("1250");
+    await page.getByLabel("Dostępność").selectOption("RESERVED");
     await page.getByLabel("Opis lokalu lub pomieszczenia").fill("Sala na parterze");
     await page.getByLabel("Dane kontaktowe").fill("biuro@example.test");
     await page.getByRole("button", { name: "Zapisz ogłoszenie" }).click();
@@ -206,6 +241,11 @@ test("administrator tworzy, edytuje, publikuje i ukrywa ofertę w przeglądarce"
     await expect(row.getByText("Szkic")).toBeVisible();
 
     await guest.goto("/wynajem");
+    await guest.getByLabel("Powierzchnia od (m²)").fill("50");
+    await guest.getByLabel("Powierzchnia do (m²)").fill("10");
+    await guest.getByRole("button", { name: "Filtruj ogłoszenia" }).click();
+    await expect(guest.getByRole("alert")).toContainText("wartość „od” nie może być większa");
+    await guest.getByRole("button", { name: "Wyczyść filtry" }).click();
     await expect(guest.getByRole("link", { name: title })).toHaveCount(0);
     await row.getByRole("button", { name: "Edytuj" }).click();
     await page.getByLabel("Opis lokalu lub pomieszczenia").fill("Sala na pierwszym piętrze");
@@ -214,10 +254,19 @@ test("administrator tworzy, edytuje, publikuje i ukrywa ofertę w przeglądarce"
     await expect(row.getByText("Opublikowane")).toBeVisible();
 
     await guest.reload();
+    await guest.getByLabel("Rodzaj oferty").selectOption("ROOM");
+    await guest.getByLabel("Powierzchnia od (m²)").fill("40");
+    await guest.getByLabel("Cena do (zł/mies.)").fill("1500");
+    await guest.getByRole("button", { name: "Filtruj ogłoszenia" }).click();
+    await expect(guest.getByRole("link", { name: title })).toBeVisible();
     await guest.getByRole("link", { name: title }).click();
     await expect(guest.getByRole("heading", { name: title })).toBeVisible();
     await expect(guest.getByText("Sala na pierwszym piętrze")).toBeVisible();
     await expect(guest.getByText("biuro@example.test")).toBeVisible();
+    await expect(guest.getByText("Pomieszczenie")).toBeVisible();
+    await expect(guest.getByText("42,5 m²")).toBeVisible();
+    await expect(guest.getByText("1 250 zł/mies.")).toBeVisible();
+    await expect(guest.getByText("Zarezerwowane")).toBeVisible();
     const detailsURL = guest.url();
 
     await row.getByRole("button", { name: "Ukryj" }).click();
@@ -239,6 +288,11 @@ test("formularz przetargu zapisuje pełny termin i udostępnia stały adres publ
   await page.getByRole("button", { name: "Dodaj ogłoszenie" }).click();
   await page.getByLabel("Tytuł", { exact: true }).fill(title);
   await page.getByLabel("Opis przetargu").fill("Remont klatki schodowej");
+  await page.getByLabel("Status postępowania").selectOption("IN_PROGRESS");
+  await page.getByRole("button", { name: "Dodaj odnośnik" }).click();
+  await page.getByLabel("Nazwa dokumentu").fill("Warunki przetargu");
+  await page.getByLabel("Adres URL (HTTP/HTTPS)").fill("https://docs.example.test/conditions.pdf");
+  await page.getByLabel("Typ pliku").fill("PDF");
   await page.getByLabel("Termin składania ofert").fill("2031-07-26T14:15:30");
   const [created] = await Promise.all([
     page.waitForResponse(response => response.url().endsWith(api) && response.request().method() === "POST"),
@@ -248,11 +302,16 @@ test("formularz przetargu zapisuje pełny termin i udostępnia stały adres publ
   const { id } = await created.json();
   try {
     expect((await request.get(`${publicApi}/id/${id}`)).status()).toBe(404);
+    const adminDetails = await page.request.get(`${api}/${id}`).then(response => response.json());
+    const documentID = adminDetails.documents[0].id;
+    expect((await request.get(`/api/announcements/id/${id}/documents/${documentID}`, { maxRedirects: 0 })).status()).toBe(404);
     await page.getByRole("row").filter({ hasText: title }).getByRole("button", { name: "Publikuj" }).click();
     await expect(page.getByRole("row").filter({ hasText: title }).getByText("Opublikowane")).toBeVisible();
     await page.goto(`/ogloszenia/id/${id}`);
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
     await expect(page.locator("main time")).toHaveAttribute("datetime", "2031-07-26T12:15:30Z");
+    await expect(page.getByText("W toku")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Pobierz" })).toHaveAttribute("href", `/api/announcements/id/${id}/documents/${adminDetails.documents[0].id}`);
   } finally {
     await page.request.patch(`${api}/${id}/publication`, { headers: { Origin: origin }, data: { published: false } });
   }

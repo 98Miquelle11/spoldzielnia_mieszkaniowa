@@ -37,6 +37,12 @@ CREATE TABLE IF NOT EXISTS announcements (
   status ENUM('DRAFT', 'PUBLISHED', 'ARCHIVED') NOT NULL DEFAULT 'DRAFT',
   published_at DATETIME NULL COMMENT 'UTC; used for sorting',
   deadline_at DATETIME NULL COMMENT 'UTC; required for tenders, absent for rentals',
+  procedure_status ENUM('ANNOUNCED', 'IN_PROGRESS', 'EVALUATION', 'CLOSED', 'CANCELLED')
+    NOT NULL DEFAULT 'ANNOUNCED',
+  rental_type ENUM('PREMISES', 'PARKING_SPACE', 'ROOM') NULL,
+  area DECIMAL(10, 2) NULL,
+  price DECIMAL(12, 2) NULL,
+  availability ENUM('AVAILABLE', 'RESERVED', 'RENTED') NULL,
   premises_description TEXT NULL,
   contact_info TEXT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -45,6 +51,8 @@ CREATE TABLE IF NOT EXISTS announcements (
   PRIMARY KEY (id),
   UNIQUE KEY announcements_slug_unique (slug),
   KEY announcements_public_status_published (status, published_at),
+  KEY announcements_tender_status (type, procedure_status, status),
+  KEY announcements_rental_filters (type, rental_type, availability, status),
   CONSTRAINT announcements_type_fields_check CHECK (
     (type = 'TENDER' AND deadline_at IS NOT NULL
       AND premises_description IS NULL AND contact_info IS NULL)
@@ -53,6 +61,18 @@ CREATE TABLE IF NOT EXISTS announcements (
       AND premises_description IS NOT NULL AND CHAR_LENGTH(TRIM(premises_description)) > 0
       AND contact_info IS NOT NULL AND CHAR_LENGTH(TRIM(contact_info)) > 0)
   )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS announcement_documents (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  announcement_id BIGINT UNSIGNED NOT NULL,
+  name VARCHAR(255) NOT NULL,
+  url VARCHAR(2048) NOT NULL,
+  file_type VARCHAR(80) NOT NULL,
+  PRIMARY KEY (id),
+  KEY announcement_documents_parent (announcement_id, id),
+  CONSTRAINT announcement_documents_parent_fk FOREIGN KEY (announcement_id)
+    REFERENCES announcements (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS investments (

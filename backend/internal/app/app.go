@@ -108,6 +108,7 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("GET /api/announcements", a.listPublishedAnnouncements)
 	mux.HandleFunc("GET /api/announcements/{slug}", a.getPublishedAnnouncement)
 	mux.HandleFunc("GET /api/announcements/id/{id}", a.getPublishedAnnouncementByID)
+	mux.HandleFunc("GET /api/announcements/id/{id}/documents/{document_id}", a.downloadAnnouncementDocument)
 	mux.HandleFunc("GET /api/calendar/announcement-deadlines", a.listAnnouncementDeadlines)
 
 	mux.HandleFunc("GET /api/admin/announcements", a.RequireRole(admin, a.listAdminAnnouncements))

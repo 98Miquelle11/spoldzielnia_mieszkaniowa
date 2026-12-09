@@ -3,11 +3,14 @@
 import { useEffect, useState } from "react";
 import { fetchAnnouncements, type AnnouncementsPage } from "@/lib/announcements";
 
-export function useAnnouncementPage<T>(path: string, page: number, type: string) {
+export function useAnnouncementPage<T>(path: string, page: number, type: string, filters: Record<string, string> = {}) {
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<{ key: string; data?: AnnouncementsPage<T>; error?: string }>();
   const query = new URLSearchParams({ page: String(page) });
   if (type) query.set("type", type);
+  for (const [name, value] of Object.entries(filters)) {
+    if (value) query.set(name, value);
+  }
   const url = `${path}?${query}`;
   const key = `${url}:${revision}`;
 

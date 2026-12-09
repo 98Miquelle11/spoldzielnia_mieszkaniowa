@@ -76,7 +76,8 @@ WHERE NOT EXISTS (
 );
 
 INSERT INTO announcements
-  (type, title, slug, content, status, deadline_at, premises_description, contact_info)
+  (type, title, slug, content, status, deadline_at, rental_type, area, price, availability,
+   premises_description, contact_info)
 SELECT
   'RENTAL',
   'Wynajem lokalu użytkowego',
@@ -84,6 +85,10 @@ SELECT
   'Spółdzielnia oferuje lokal użytkowy do wynajęcia. Przykład demonstracyjny.',
   'PUBLISHED',
   NULL,
+  'PREMISES',
+  40,
+  1800,
+  'AVAILABLE',
   'Lokal o powierzchni 40 m² na parterze budynku.',
   'Kontakt: administracja@example.test, tel. 000 000 000.'
 WHERE NOT EXISTS (

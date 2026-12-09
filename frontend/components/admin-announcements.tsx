@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import {
-  announcementKinds, announcementStatuses, AnnouncementError, fetchAnnouncements,
-  type AdminAnnouncement, type AdminAnnouncementDetails, type AnnouncementKind,
+  announcementKinds, announcementStatuses, availabilities, procedureStatuses, rentalTypes,
+  AnnouncementError, fetchAnnouncements,
+  type AdminAnnouncement, type AdminAnnouncementDetails, type AnnouncementDocument, type AnnouncementKind,
 } from "@/lib/announcements";
 import { formatEventDate } from "@/lib/events";
 import { AnnouncementPagination, useAnnouncementPage } from "./announcement-pagination";
@@ -15,6 +16,12 @@ const jsonHeaders = { "Content-Type": "application/json" };
 
 function message(error: unknown) {
   return error instanceof AnnouncementError ? error.message : "Nie udało się połączyć z serwerem.";
+}
+
+function nullableNumber(value: FormDataEntryValue | null): number | null {
+  if (typeof value !== "string" || value.trim() === "") return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
 }
 
 function toLocalInput(value: string) {
@@ -40,6 +47,7 @@ function AnnouncementForm({ item, defaultType, close, saved }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [fields, setFields] = useState<Record<string, string>>({});
+  const [documents, setDocuments] = useState<AnnouncementDocument[]>(item?.documents ?? []);
   const originalDeadline = item?.deadline_at ?? null;
   const localDeadline = originalDeadline ? toLocalInput(originalDeadline) : "";
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -87,8 +95,14 @@ function AnnouncementForm({ item, defaultType, close, saved }: {
         body: JSON.stringify({
           type, title, slug, deadline_at: deadline,
           content: data.get("content"),
+          procedure_status: type === "TENDER" ? data.get("procedure_status") : "ANNOUNCED",
+          rental_type: type === "RENTAL" ? data.get("rental_type") : null,
+          area: type === "RENTAL" ? nullableNumber(data.get("area")) : null,
+          price: type === "RENTAL" ? nullableNumber(data.get("price")) : null,
+          availability: type === "RENTAL" ? data.get("availability") : null,
           premises_description: type === "RENTAL" ? data.get("premises_description") : null,
           contact_info: type === "RENTAL" ? data.get("contact_info") : null,
+          documents: type === "TENDER" ? documents.map(({ name, url, file_type }) => ({ name, url, file_type })) : [],
         }),
       });
       saved();
@@ -130,13 +144,85 @@ function AnnouncementForm({ item, defaultType, close, saved }: {
             {fieldError("content")}
           </div>
           {type === "TENDER" ? (
-            <div className="col-md-6">
-              <label htmlFor="announcement-deadline" className="form-label">Termin składania ofert</label>
-              <input id="announcement-deadline" name="deadline_at" type="datetime-local" step="1" defaultValue={localDeadline} className="form-control" required {...fieldState("deadline_at")} />
-              <div className="form-text">Strefa przeglądarki: {timeZone}. Publiczny widok pokazuje czas Warszawy.</div>
-              {fieldError("deadline_at")}
-            </div>
+            <>
+              <div className="col-md-6">
+                <label htmlFor="announcement-deadline" className="form-label">Termin składania ofert</label>
+                <input id="announcement-deadline" name="deadline_at" type="datetime-local" step="1" defaultValue={localDeadline} className="form-control" required {...fieldState("deadline_at")} />
+                <div className="form-text">Strefa przeglądarki: {timeZone}. Publiczny widok pokazuje czas Warszawy.</div>
+                {fieldError("deadline_at")}
+              </div>
+              <div className="col-md-6">
+                <label htmlFor="announcement-procedure-status" className="form-label">Status postępowania</label>
+                <select id="announcement-procedure-status" name="procedure_status" className="form-select" defaultValue={item?.procedure_status ?? "ANNOUNCED"} {...fieldState("procedure_status")}>
+                  {Object.entries(procedureStatuses).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+                </select>
+                {fieldError("procedure_status")}
+              </div>
+              <div className="col-12">
+                <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                  <h3 className="h5 mb-0">Dokumenty przetargowe</h3>
+                  <span className="small text-secondary">{documents.length}/10</span>
+                  <button type="button" className="btn btn-sm btn-outline-primary" disabled={documents.length >= 10} onClick={() =>
+                    setDocuments(value => [...value, { name: "", url: "", file_type: "PDF" }])}>
+                    Dodaj odnośnik
+                  </button>
+                </div>
+                <div className="rounded border p-3 bg-light">
+                  {documents.length === 0 && <p className="small text-secondary mb-0">Nie dodano jeszcze dokumentów.</p>}
+                  {documents.map((document, index) => <div className={`row g-2 align-items-end ${index < documents.length - 1 ? "mb-3 pb-3 border-bottom" : ""}`} key={document.id ?? `new-${index}`}>
+                    <div className="col-md-4">
+                      <label className="form-label" htmlFor={`announcement-document-name-${index}`}>Nazwa dokumentu</label>
+                      <input id={`announcement-document-name-${index}`} className="form-control" value={document.name}
+                        maxLength={255} required onChange={event => setDocuments(value => value.map((entry, current) =>
+                          current === index ? { ...entry, name: event.target.value } : entry))} />
+                    </div>
+                    <div className="col-md-5">
+                      <label className="form-label" htmlFor={`announcement-document-url-${index}`}>Adres URL (HTTP/HTTPS)</label>
+                      <input id={`announcement-document-url-${index}`} className="form-control" type="url" value={document.url ?? ""}
+                        maxLength={2048} required onChange={event => setDocuments(value => value.map((entry, current) =>
+                          current === index ? { ...entry, url: event.target.value } : entry))} />
+                    </div>
+                    <div className="col-md-2">
+                      <label className="form-label" htmlFor={`announcement-document-type-${index}`}>Typ pliku</label>
+                      <input id={`announcement-document-type-${index}`} className="form-control" value={document.file_type}
+                        maxLength={80} required onChange={event => setDocuments(value => value.map((entry, current) =>
+                          current === index ? { ...entry, file_type: event.target.value } : entry))} />
+                    </div>
+                    <div className="col-md-1">
+                      <button type="button" className="btn btn-outline-danger w-100" aria-label={`Usuń ${document.name || "dokument"}`}
+                        onClick={() => setDocuments(value => value.filter((_, current) => current !== index))}>Usuń</button>
+                    </div>
+                  </div>)}
+                </div>
+                {fieldError("documents")}
+                <p className="form-text mb-0">Linki będą dostępne publicznie po opublikowaniu przetargu.</p>
+              </div>
+            </>
           ) : <>
+            <div className="col-md-6">
+              <label htmlFor="announcement-rental-type" className="form-label">Rodzaj oferty</label>
+              <select id="announcement-rental-type" name="rental_type" className="form-select" defaultValue={item?.rental_type ?? "PREMISES"} {...fieldState("rental_type")}>
+                {Object.entries(rentalTypes).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+              </select>
+              {fieldError("rental_type")}
+            </div>
+            <div className="col-md-6">
+              <label htmlFor="announcement-availability" className="form-label">Dostępność</label>
+              <select id="announcement-availability" name="availability" className="form-select" defaultValue={item?.availability ?? "AVAILABLE"} {...fieldState("availability")}>
+                {Object.entries(availabilities).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+              </select>
+              {fieldError("availability")}
+            </div>
+            <div className="col-md-6">
+              <label htmlFor="announcement-area" className="form-label">Powierzchnia (m², opcjonalnie)</label>
+              <input id="announcement-area" name="area" type="number" min="0.01" step="0.01" className="form-control" defaultValue={item?.area ?? ""} {...fieldState("area")} />
+              {fieldError("area")}
+            </div>
+            <div className="col-md-6">
+              <label htmlFor="announcement-price" className="form-label">Cena miesięczna (zł, opcjonalnie)</label>
+              <input id="announcement-price" name="price" type="number" min="0" step="0.01" className="form-control" defaultValue={item?.price ?? ""} {...fieldState("price")} />
+              {fieldError("price")}
+            </div>
             <div className="col-12">
               <label htmlFor="announcement-premises" className="form-label">Opis lokalu lub pomieszczenia</label>
               <textarea id="announcement-premises" name="premises_description" className="form-control" defaultValue={item?.premises_description ?? ""} rows={3} required {...fieldState("premises_description")} />

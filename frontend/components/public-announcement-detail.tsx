@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { announcementKinds, announcementLists, type AnnouncementDetails } from "@/lib/announcements";
+import {
+  announcementKinds, announcementLists, availabilities, procedureStatuses, rentalTypes,
+  type AnnouncementDetails,
+} from "@/lib/announcements";
 import { formatEventDate } from "@/lib/events";
 
 export async function PublicAnnouncementDetail({ path }: { path: string }) {
@@ -18,17 +21,42 @@ export async function PublicAnnouncementDetail({ path }: { path: string }) {
   }
 
   const item: AnnouncementDetails = await response.json();
+  const formatNumber = (value: number) => new Intl.NumberFormat("pl-PL", { maximumFractionDigits: 2 }).format(value);
   return <section className="container py-5">
     <Link href={announcementLists[item.type]} className="d-inline-block mb-3">Wróć do listy ogłoszeń</Link>
     <article className="card shadow-sm">
       <div className="card-body p-4 p-md-5">
         <p className="text-secondary mb-2">{announcementKinds[item.type]}</p>
         <h1 className="h2 text-break">{item.title}</h1>
+        {item.type === "TENDER" && <p>
+          <strong>Status postępowania:</strong>{" "}
+          <span className="badge text-bg-primary">{procedureStatuses[item.procedure_status]}</span>
+        </p>}
         {item.deadline_at && <p>
           <strong>Termin składania ofert:</strong>{" "}
           <time dateTime={item.deadline_at}>{formatEventDate(item.deadline_at)}</time>
         </p>}
         {item.content && <p style={{ whiteSpace: "pre-wrap" }}>{item.content}</p>}
+        {item.type === "TENDER" && item.documents?.length > 0 && <section className="mb-4">
+          <h2 className="h5">Dokumenty przetargowe</h2>
+          <ul className="list-group">
+            {item.documents.map(document => <li className="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2" key={document.id}>
+              <span>{document.name} <span className="badge text-bg-light border">{document.file_type}</span></span>
+              <a className="btn btn-sm btn-outline-primary" href={document.download_url} target="_blank" rel="noopener noreferrer">
+                Pobierz
+              </a>
+            </li>)}
+          </ul>
+        </section>}
+        {item.type === "RENTAL" && <section className="mb-4">
+          <h2 className="h5">Parametry oferty</h2>
+          <dl className="row mb-0">
+            <dt className="col-sm-4">Rodzaj</dt><dd className="col-sm-8">{item.rental_type ? rentalTypes[item.rental_type] : "—"}</dd>
+            <dt className="col-sm-4">Powierzchnia</dt><dd className="col-sm-8">{item.area != null ? `${formatNumber(item.area)} m²` : "Nie podano"}</dd>
+            <dt className="col-sm-4">Cena miesięczna</dt><dd className="col-sm-8">{item.price != null ? `${formatNumber(item.price)} zł/mies.` : "Nie podano"}</dd>
+            <dt className="col-sm-4">Dostępność</dt><dd className="col-sm-8">{item.availability ? availabilities[item.availability] : "—"}</dd>
+          </dl>
+        </section>}
         {item.premises_description && <section>
           <h2 className="h5">Opis lokalu lub pomieszczenia</h2>
           <p style={{ whiteSpace: "pre-wrap" }}>{item.premises_description}</p>
