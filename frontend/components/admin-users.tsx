@@ -4,6 +4,19 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "./auth";
 
+type StatusFilter =
+  | "pending"
+  | "active"
+  | "rejected"
+  | "all";
+
+const statusLabels: Record<StatusFilter, string> = {
+  pending: "Oczekujące",
+  active: "Aktywne",
+  rejected: "Odrzucone",
+  all: "Wszystkie",
+};
+
 type ResidentAccount = {
   id: number;
   email: string;
@@ -63,6 +76,8 @@ export function AdminUsers() {
   const [message, setMessage] = useState("");
   const [fetching, setFetching] = useState(true);
   const [pending, setPending] = useState(false);
+  const [statusFilter, setStatusFilter] =
+  useState<StatusFilter>("pending");
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
 
@@ -72,7 +87,7 @@ export function AdminUsers() {
 
     try {
       const data = await adminRequest<AccountPage>(
-        `?status=pending&page=${page}&limit=20`
+        `?status=${statusFilter}&page=${page}&limit=20`
       );
 
       setUsers(data.items);
@@ -90,7 +105,7 @@ export function AdminUsers() {
     } finally {
       setFetching(false);
     }
-  }, [page]);
+  }, [page, statusFilter]);
 
   useEffect(() => {
     if (user?.role === "admin") {
@@ -167,6 +182,41 @@ export function AdminUsers() {
     <div className="container py-5">
       <h1 className="mb-4">Zarządzanie użytkownikami</h1>
 
+      <div className="d-flex flex-wrap gap-2 mb-4"
+        role="group"
+        aria-label="Filtrowanie kont według statusu">
+
+        {(
+          ["pending", "active", "rejected", "all"] as const
+        ).map(status => (
+          <button
+            key={status}
+            type="button"
+            className={
+              statusFilter === status
+                ? "btn btn-primary"
+                : "btn btn-outline-primary"
+            }
+            aria-pressed={statusFilter === status}
+            disabled={
+              fetching ||
+              pending ||
+              statusFilter === status
+            }
+            onClick={() => {
+              setUsers([]);
+              setFetching(true);
+              setPage(1);
+              setStatusFilter(status);
+              setMessage("");
+            }}
+          >
+            {statusLabels[status]}
+          </button>
+        ))}
+
+      </div>
+
       {error && (
         <div className="alert alert-danger" role="alert">
           {error}
@@ -183,7 +233,9 @@ export function AdminUsers() {
         <div className="card-body p-4">
           <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
             <h2 className="h4 mb-0">
-              Konta oczekujące na zatwierdzenie
+              {statusFilter === "all"
+                ? "Wszystkie konta mieszkańców"
+                : `Konta – ${statusLabels[statusFilter]}`}
             </h2>
 
             <button
@@ -200,7 +252,7 @@ export function AdminUsers() {
             <p role="status">Pobieranie użytkowników...</p>
           ) : users.length === 0 && !error ? (
             <p className="text-secondary mb-0">
-              Brak kont oczekujących na zatwierdzenie.
+              Brak kont dla wybranego statusu.
             </p>
           ) : (
             <div className="table-responsive">
@@ -229,36 +281,56 @@ export function AdminUsers() {
                       </td>
 
                       <td>
-                        <span className="badge text-bg-warning">
-                          Oczekuje
+                        <span
+                          className={`badge ${
+                            account.status === "active"
+                              ? "text-bg-success"
+                              : account.status === "rejected"
+                                ? "text-bg-danger"
+                                : "text-bg-warning"
+                          }`}
+                        >
+                          {account.status === "active"
+                            ? "Aktywne"
+                            : account.status === "rejected"
+                              ? "Odrzucone"
+                              : "Oczekuje"}
                         </span>
                       </td>
 
                       <td>
-                        <div className="d-flex flex-wrap gap-2">
-                          <button
-                            type="button"
-                            className="btn btn-success btn-sm"
-                            disabled={pending || fetching}
-                            onClick={() =>
-                              void changeStatus(account, "active")
-                            }
-                          >
-                            Zatwierdź
-                          </button>
+                          {account.status === "pending" ? (
+                            <div className="d-flex flex-wrap gap-2">
 
-                          <button
-                            type="button"
-                            className="btn btn-danger btn-sm"
-                            disabled={pending || fetching}
-                            onClick={() =>
-                              void changeStatus(account, "rejected")
-                            }
-                          >
-                            Odrzuć
-                          </button>
-                        </div>
-                      </td>
+                              <button
+                                type="button"
+                                className="btn btn-success btn-sm"
+                                disabled={pending || fetching}
+                                onClick={() =>
+                                  void changeStatus(account, "active")
+                                }
+                              >
+                                Zatwierdź
+                              </button>
+
+                              <button
+                                type="button"
+                                className="btn btn-danger btn-sm"
+                                disabled={pending || fetching}
+                                onClick={() =>
+                                  void changeStatus(account, "rejected")
+                                }
+                              >
+                                Odrzuć
+                              </button>
+
+                            </div>
+                          ) : (
+                            <span className="text-secondary">
+                              Brak akcji
+                            </span>
+                          )}
+                        </td>
                     </tr>
                   ))}
                 </tbody>
