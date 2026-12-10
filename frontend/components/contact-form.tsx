@@ -83,6 +83,89 @@ export function ContactForm() {
   return <section className="container py-5">
     <nav aria-label="Okruszki"><ol className="breadcrumb small"><li className="breadcrumb-item"><Link href="/">Strona główna</Link></li><li className="breadcrumb-item active" aria-current="page">Kontakt</li></ol></nav>
     <header className="placeholder-card p-4 p-md-5 mt-3 mb-4"><h1 className="display-6 fw-semibold">Kontakt</h1><p className="lead text-secondary mb-0">Napisz do administracji osiedla przez formularz kontaktowy.</p></header>
+    
+    <div className="row g-4 mb-4">
+    <div className="col-md-6">
+      <article className="card h-100 shadow-sm">
+        <div className="card-body p-4">
+
+          <h2 className="h4 mb-3">
+            Dane kontaktowe
+          </h2>
+
+          <p className="fw-semibold">
+            Spółdzielnia Mieszkaniowa Mirmiłowo
+          </p>
+
+          <address>
+            ul. Osiedlowa 12<br />
+            00-000 Mirmiłowo
+          </address>
+
+          <p>
+            <strong>Telefon:</strong><br />
+            +48 000 000 000
+          </p>
+
+          <p>
+            <strong>Adres e-mail:</strong><br />
+            kontakt@mirmilowo.example
+          </p>
+
+          <p className="small text-secondary mb-0">
+            Dane kontaktowe mają charakter demonstracyjny.
+          </p>
+
+        </div>
+      </article>
+    </div>
+
+    <div className="col-md-6">
+      <article className="card h-100 shadow-sm">
+        <div className="card-body p-4">
+
+          <h2 className="h4 mb-3">
+            Godziny pracy administracji
+          </h2>
+
+          <table className="table table-sm mb-0">
+            <tbody>
+              <tr>
+                <th scope="row">Poniedziałek</th>
+                <td>08:00 – 16:00</td>
+              </tr>
+              <tr>
+                <th scope="row">Wtorek</th>
+                <td>08:00 – 16:00</td>
+              </tr>
+              <tr>
+                <th scope="row">Środa</th>
+                <td>08:00 – 18:00</td>
+              </tr>
+              <tr>
+                <th scope="row">Czwartek</th>
+                <td>08:00 – 16:00</td>
+              </tr>
+              <tr>
+                <th scope="row">Piątek</th>
+                <td>08:00 – 14:00</td>
+              </tr>
+              <tr>
+                <th scope="row">Sobota</th>
+                <td>Nieczynne</td>
+              </tr>
+              <tr>
+                <th scope="row">Niedziela</th>
+                <td>Nieczynne</td>
+              </tr>
+            </tbody>
+          </table>
+
+        </div>
+      </article>
+    </div>
+    
+  </div>
     <div className="row justify-content-center"><div className="col-lg-8"><div className="card shadow-sm"><div className="card-body p-4 p-md-5"><form onSubmit={submit} noValidate aria-busy={pending}>
       {error && <div className="alert alert-danger" role="alert">{error}</div>}
       {success && <div className="alert alert-success" role="status">{success}</div>}
