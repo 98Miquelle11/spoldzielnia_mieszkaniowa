@@ -164,3 +164,46 @@ CREATE TABLE IF NOT EXISTS request_attachments (
     size_bytes BETWEEN 1 AND 5242880 AND size_bytes = OCTET_LENGTH(payload)
   )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS cooperative_structure (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  organ VARCHAR(160) NOT NULL,
+  position VARCHAR(160) NOT NULL,
+  competencies TEXT NOT NULL,
+  sort_order INT NOT NULL DEFAULT 1,
+  PRIMARY KEY (id),
+  KEY cooperative_structure_order (sort_order, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS cooperative_history (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  entry_year VARCHAR(32) NOT NULL,
+  title VARCHAR(160) NOT NULL,
+  description TEXT NOT NULL,
+  sort_order INT NOT NULL DEFAULT 1,
+  PRIMARY KEY (id),
+  KEY cooperative_history_order (sort_order, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS content_documents (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  section ENUM('DRUKI', 'REGULAMINY') NOT NULL,
+  category VARCHAR(80) NOT NULL,
+  title VARCHAR(200) NOT NULL,
+  purpose TEXT NOT NULL,
+  file_name VARCHAR(255) NOT NULL,
+  file_type VARCHAR(120) NOT NULL,
+  file_size INT UNSIGNED NOT NULL,
+  file_blob MEDIUMBLOB NOT NULL,
+  is_published BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY content_documents_filters (section, is_published, category),
+  KEY content_documents_title (title),
+  CONSTRAINT content_documents_publication_check CHECK (is_published IN (0, 1)),
+  CONSTRAINT content_documents_size_check CHECK (
+    file_size BETWEEN 1 AND 10485760 AND file_size = OCTET_LENGTH(file_blob)
+  )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

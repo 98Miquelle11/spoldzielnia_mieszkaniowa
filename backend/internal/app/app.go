@@ -110,12 +110,25 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("GET /api/announcements/id/{id}", a.getPublishedAnnouncementByID)
 	mux.HandleFunc("GET /api/announcements/id/{id}/documents/{document_id}", a.downloadAnnouncementDocument)
 	mux.HandleFunc("GET /api/calendar/announcement-deadlines", a.listAnnouncementDeadlines)
+	mux.HandleFunc("GET /api/content/structure", a.listStructure)
+	mux.HandleFunc("GET /api/content/history", a.listHistory)
+	mux.HandleFunc("GET /api/content/documents", a.listDocuments)
+	mux.HandleFunc("GET /api/content/documents/{id}/download", a.downloadDocument)
 
 	mux.HandleFunc("GET /api/admin/announcements", a.RequireRole(admin, a.listAdminAnnouncements))
 	mux.HandleFunc("GET /api/admin/announcements/{id}", a.RequireRole(admin, a.getAdminAnnouncement))
 	mux.HandleFunc("POST /api/admin/announcements", a.mutation(a.RequireRole(admin, a.createAnnouncement)))
 	mux.HandleFunc("PUT /api/admin/announcements/{id}", a.mutation(a.RequireRole(admin, a.updateAnnouncement)))
 	mux.HandleFunc("PATCH /api/admin/announcements/{id}/publication", a.mutation(a.RequireRole(admin, a.setAnnouncementPublication)))
+	mux.HandleFunc("GET /api/admin/content/structure", a.RequireRole(admin, a.listStructure))
+	mux.HandleFunc("PUT /api/admin/content/structure", a.mutation(a.RequireRole(admin, a.saveStructure)))
+	mux.HandleFunc("GET /api/admin/content/history", a.RequireRole(admin, a.listHistory))
+	mux.HandleFunc("PUT /api/admin/content/history", a.mutation(a.RequireRole(admin, a.saveHistory)))
+	mux.HandleFunc("GET /api/admin/content/documents", a.RequireRole(admin, a.listAdminDocuments))
+	mux.HandleFunc("POST /api/admin/content/documents", a.handleDocumentUploadCreate)
+	mux.HandleFunc("PUT /api/admin/content/documents/{id}", a.handleDocumentUploadUpdate)
+	mux.HandleFunc("PATCH /api/admin/content/documents/{id}/publication", a.mutation(a.RequireRole(admin, a.setDocumentPublication)))
+	mux.HandleFunc("DELETE /api/admin/content/documents/{id}", a.adminDocumentDelete)
 
 	mux.HandleFunc(
 		"GET /api/events/{id}",

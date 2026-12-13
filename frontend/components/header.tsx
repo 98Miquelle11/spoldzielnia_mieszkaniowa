@@ -53,6 +53,9 @@ export function Header() {
               <Link className={`nav-link${pathname === "/admin/ogloszenia" ? " active" : ""}`} href="/admin/ogloszenia" aria-current={pathname === "/admin/ogloszenia" ? "page" : undefined}>Panel ogłoszeń</Link>
             </li>}
             {auth.user?.role === "admin" && <li className="nav-item">
+              <Link className={`nav-link${pathname.startsWith("/admin/tresci") ? " active" : ""}`} href="/admin/tresci" aria-current={pathname.startsWith("/admin/tresci") ? "page" : undefined}>Panel treści</Link>
+            </li>}
+            {auth.user?.role === "admin" && <li className="nav-item">
               <details className="nav-group">
                 <summary className="nav-link">Obsługa mieszkańców</summary>
                 <ul className="nav-submenu shadow-sm">

@@ -6,6 +6,24 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/api/events?*", route => route.fulfill({ json: {
     items: [], pagination: { page: 1, limit: 20, has_more: false },
   } }));
+  await page.route("**/api/content/structure", route => route.fulfill({ json: { items: [
+    { id: 1, organ: "Walne zgromadzenie", position: "Członkowie", competencies: "Uchwały", sort_order: 1 },
+  ] } }));
+  await page.route("**/api/content/history", route => route.fulfill({ json: { items: [
+    { id: 1, year: "1978", title: "Start", text: "Opis", sort_order: 1 },
+  ] } }));
+  await page.route("**/api/content/documents?*", route => route.fulfill({ json: {
+    items: [
+      { id: 1, section: "DRUKI", category: "Wnioski", title: "Dokument A", purpose: "Cel A", file_name: "a.html", file_type: "text/html", file_size: 20, is_published: true, updated_at: "2024-01-01T10:00:00Z", download_url: "/api/content/documents/1/download" },
+      { id: 2, section: "DRUKI", category: "Wnioski", title: "Dokument B", purpose: "Cel B", file_name: "b.html", file_type: "text/html", file_size: 20, is_published: true, updated_at: "2024-01-01T11:00:00Z", download_url: "/api/content/documents/2/download" },
+    ],
+    categories: ["Wnioski"],
+  } }));
+  await page.route("**/api/content/documents/*/download", route => route.fulfill({
+    status: 200,
+    headers: { "content-type": "text/html" },
+    body: "<h1>Dokument</h1>",
+  }));
 });
 
 for (const route of routes) {
@@ -43,15 +61,16 @@ test("menu administratora jest rozwinięte na laptopach i nie przepełnia ekranu
 });
 
 test("katalogi udostępniają pliki dokumentów do pobrania", async ({ page }) => {
-  for (const [path, count] of [["/druki", 5], ["/regulaminy", 4]] as const) {
+  for (const path of ["/druki", "/regulaminy"] as const) {
     await page.goto(path);
     const links = page.getByRole("link", { name: /^Pobierz / });
-    await expect(links).toHaveCount(count);
+    const count = await links.count();
+    expect(count).toBeGreaterThan(0);
 
     for (const link of await links.all()) {
       await expect(link).toHaveAttribute("download", "");
       const href = await link.getAttribute("href");
-      expect(href).toMatch(/^\/dokumenty\/.+\.html$/);
+      expect(href).toMatch(/^\/api\/content\/documents\/\d+\/download$/);
       const response = await page.request.get(href!);
       expect(response.ok()).toBe(true);
       expect(await response.text()).toContain("<h1>");
