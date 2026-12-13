@@ -19,7 +19,9 @@ import (
 
 	"mirmilowo/backend/internal/accounts"
 	"mirmilowo/backend/internal/announcements"
+	"mirmilowo/backend/internal/chat"
 	"mirmilowo/backend/internal/events"
+	"mirmilowo/backend/internal/investments"
 	"mirmilowo/backend/internal/requests"
 )
 
@@ -31,6 +33,8 @@ type App struct {
 	events        *events.Repository
 	announcements *announcements.Repository
 	requests      *requests.Repository
+	investments   *investments.Repository
+	chat          *chat.Repository
 	dummyHash     []byte
 }
 
@@ -58,6 +62,8 @@ func New(db *sql.DB, origin string, secure bool) *App {
 		events:        events.NewRepository(db),
 		announcements: announcements.NewRepository(db),
 		requests:      requests.NewRepository(db),
+		investments:   investments.NewRepository(db),
+		chat:          chat.NewRepository(db),
 		dummyHash:     hash,
 	}
 }
@@ -99,6 +105,22 @@ func (a *App) Handler() http.Handler {
 		a.RequireRole([]string{accounts.RoleAdmin, accounts.RoleResident}, a.downloadRequestAttachment))
 
 	mux.HandleFunc("POST /api/contact", a.mutation(a.createContactMessage))
+
+	// Inwestycje.
+	mux.HandleFunc("GET /api/investments", a.listPublishedInvestments)
+	mux.HandleFunc("GET /api/investments/{id}", a.getPublishedInvestment)
+	mux.HandleFunc("GET /api/admin/investments", a.RequireRole(admin, a.listAdminInvestments))
+	mux.HandleFunc("GET /api/admin/investments/{id}", a.RequireRole(admin, a.getAdminInvestment))
+	mux.HandleFunc("POST /api/admin/investments", a.mutation(a.RequireRole(admin, a.createInvestment)))
+	mux.HandleFunc("PUT /api/admin/investments/{id}", a.mutation(a.RequireRole(admin, a.updateInvestment)))
+	mux.HandleFunc("PATCH /api/admin/investments/{id}/publication", a.mutation(a.RequireRole(admin, a.setInvestmentPublication)))
+
+	// Czat mieszkańców i moderacja.
+	chatUsers := []string{accounts.RoleAdmin, accounts.RoleResident}
+	mux.HandleFunc("GET /api/chat/messages", a.RequireRole(chatUsers, a.listChatMessages))
+	mux.HandleFunc("POST /api/chat/messages", a.mutation(a.RequireRole(chatUsers, a.createChatMessage)))
+	mux.HandleFunc("GET /api/admin/chat/messages", a.RequireRole(admin, a.listAdminChatMessages))
+	mux.HandleFunc("PATCH /api/admin/chat/messages/{id}/visibility", a.mutation(a.RequireRole(admin, a.setChatMessageVisibility)))
 
 	// Publiczne wydarzenia.
 	mux.HandleFunc(
@@ -312,7 +334,7 @@ func (a *App) health(w http.ResponseWriter, r *http.Request) {
 }
 
 // foldJSONKey wybiera najmniejszy znak z cyklu Unicode SimpleFold.
-// Odpowiada porównaniu nazw pól w encoding/json, także dla ſ i K.
+// Odpowiada porównaniu nazw pól w encoding/json, także dla ſ i K.
 func foldJSONKey(name string) string {
 	return strings.Map(func(r rune) rune {
 		smallest := r
