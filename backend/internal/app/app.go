@@ -15,6 +15,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/go-sql-driver/mysql"
 	"golang.org/x/crypto/bcrypt"
 
 	"mirmilowo/backend/internal/accounts"
@@ -135,7 +136,8 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("GET /api/content/structure", a.listStructure)
 	mux.HandleFunc("GET /api/content/history", a.listHistory)
 	mux.HandleFunc("GET /api/content/documents", a.listDocuments)
-	mux.HandleFunc("GET /api/content/documents/{id}/download", a.downloadDocument)
+	mux.HandleFunc("GET /api/content/documents/{id}/download", a.serveDocument(true))
+	mux.HandleFunc("GET /api/admin/content/documents/{id}/download", a.RequireRole(admin, a.serveDocument(false)))
 
 	mux.HandleFunc("GET /api/admin/announcements", a.RequireRole(admin, a.listAdminAnnouncements))
 	mux.HandleFunc("GET /api/admin/announcements/{id}", a.RequireRole(admin, a.getAdminAnnouncement))
@@ -244,6 +246,14 @@ func failWithCode(w http.ResponseWriter, status int, code, message string) {
 
 func (a *App) dbError(w http.ResponseWriter, r *http.Request, err error) {
 	log.Printf("database error request_id=%s method=%s path=%q error=%q", requestID(r), r.Method, r.URL.Path, err)
+
+	var mysqlError *mysql.MySQLError
+	if errors.Is(err, requests.ErrPacketLimit) || errors.Is(err, mysql.ErrPktTooLarge) ||
+		(errors.As(err, &mysqlError) && mysqlError.Number == 1153) {
+		failWithCode(w, http.StatusServiceUnavailable, "storage_packet_limit",
+			"Serwer bazy danych ma za niski limit przesyłanych danych. Skontaktuj się z administratorem.")
+		return
+	}
 
 	fail(
 		w,

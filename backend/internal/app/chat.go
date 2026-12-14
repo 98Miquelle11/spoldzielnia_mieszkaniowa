@@ -1,233 +1,179 @@
-// Package chat przechowuje historię czatu mieszkańców i obsługuje moderację.
-package chat
+package app
 
 import (
 	"context"
-	"database/sql"
 	"errors"
-	"fmt"
-	"strings"
+	"net/http"
+	"net/url"
 	"time"
-	"unicode"
-	"unicode/utf8"
+
+	"mirmilowo/backend/internal/accounts"
+	"mirmilowo/backend/internal/chat"
 )
 
-const (
-	MaxBodyRunes = 1000
-	// Limit wiadomości jednego użytkownika w oknie czasowym (ochrona przed spamem).
-	RateLimitMessages = 10
-	RateLimitSeconds  = 30
-	// Maksymalna liczba ukrytych identyfikatorów zwracanych przy odświeżaniu.
-	maxHiddenIDs = 200
-)
-
-var (
-	ErrNotFound    = errors.New("chat message not found")
-	ErrRateLimited = errors.New("chat rate limited")
-	ErrEmptyBody   = errors.New("Wiadomość nie może być pusta.")
-	ErrBodyTooLong = errors.New("Wiadomość: maksymalnie 1000 znaków.")
-	ErrBodyInvalid = errors.New("Wiadomość zawiera niedozwolone znaki sterujące.")
-)
-
-// NormalizeBody ujednolica końce linii, usuwa spacje na brzegach i sprawdza treść.
-func NormalizeBody(raw string) (string, error) {
-	body := strings.TrimSpace(strings.ReplaceAll(strings.ReplaceAll(raw, "\r\n", "\n"), "\r", "\n"))
-	if body == "" {
-		return "", ErrEmptyBody
-	}
-	if !utf8.ValidString(body) {
-		return "", ErrBodyInvalid
-	}
-	if utf8.RuneCountInString(body) > MaxBodyRunes {
-		return "", ErrBodyTooLong
-	}
-	for _, r := range body {
-		if r != '\n' && r != '\t' && unicode.IsControl(r) {
-			return "", ErrBodyInvalid
-		}
-	}
-	return body, nil
+type chatMessage struct {
+	ID          int64     `json:"id"`
+	AuthorLabel string    `json:"author_label"`
+	AuthorRole  string    `json:"author_role"`
+	Body        string    `json:"body"`
+	CreatedAt   time.Time `json:"created_at"`
 }
 
-// AuthorLabel to jedyna nazwa autora widoczna dla mieszkańców: bez adresu e-mail.
-func AuthorLabel(admin bool, id int64) string {
-	if admin {
-		return "Administrator"
-	}
-	return fmt.Sprintf("Mieszkaniec #%d", id)
+type residentChatMessage struct {
+	chatMessage
+	Mine bool `json:"mine"`
 }
 
-type Message struct {
-	ID          int64
-	AuthorID    int64
-	AuthorRole  string
-	AuthorEmail string
-	Body        string
-	CreatedAt   time.Time
-	HiddenAt    *time.Time
-	HiddenBy    *int64
+type adminChatMessage struct {
+	chatMessage
+	AuthorID    int64      `json:"author_id"`
+	AuthorEmail string     `json:"author_email"`
+	Hidden      bool       `json:"hidden"`
+	HiddenAt    *time.Time `json:"hidden_at"`
+	HiddenBy    *int64     `json:"hidden_by"`
 }
 
-type Repository struct{ db *sql.DB }
-
-func NewRepository(db *sql.DB) *Repository { return &Repository{db: db} }
-
-const selectMessage = `SELECT m.id, m.author_id, u.role, u.email, m.body, m.created_at, m.hidden_at, m.hidden_by
-	FROM chat_messages m JOIN users u ON u.id = m.author_id`
-
-type scanner interface{ Scan(dest ...any) error }
-
-func scanMessage(row scanner) (Message, error) {
-	var m Message
-	var hiddenAt sql.NullTime
-	var hiddenBy sql.NullInt64
-	if err := row.Scan(&m.ID, &m.AuthorID, &m.AuthorRole, &m.AuthorEmail, &m.Body, &m.CreatedAt, &hiddenAt, &hiddenBy); err != nil {
-		return Message{}, err
+func chatMessageDTO(message chat.Message) chatMessage {
+	return chatMessage{
+		ID: message.ID, AuthorLabel: chat.AuthorLabel(message.AuthorRole == accounts.RoleAdmin, message.AuthorID),
+		AuthorRole: message.AuthorRole, Body: message.Body, CreatedAt: message.CreatedAt.UTC(),
 	}
-	if hiddenAt.Valid {
-		t := hiddenAt.Time
-		m.HiddenAt = &t
-	}
-	if hiddenBy.Valid {
-		v := hiddenBy.Int64
-		m.HiddenBy = &v
-	}
-	return m, nil
 }
 
-func (r *Repository) query(ctx context.Context, query string, args ...any) ([]Message, error) {
-	rows, err := r.db.QueryContext(ctx, query, args...)
+func chatQueryID(query url.Values, key string, fallback int64) (int64, error) {
+	values, present := query[key]
+	if !present {
+		return fallback, nil
+	}
+	if len(values) != 1 {
+		return 0, errors.New("repeated chat query parameter")
+	}
+	return parseEventID(values[0])
+}
+
+func (a *App) listChatMessages(w http.ResponseWriter, r *http.Request) {
+	query, err := url.ParseQuery(r.URL.RawQuery)
 	if err != nil {
-		return nil, err
+		fail(w, http.StatusBadRequest, "Nieprawidłowe parametry listy wiadomości.")
+		return
 	}
-	defer rows.Close()
-	items := make([]Message, 0)
-	for rows.Next() {
-		m, err := scanMessage(rows)
-		if err != nil {
-			return nil, err
-		}
-		items = append(items, m)
+	before, beforeErr := chatQueryID(query, "before_id", 0)
+	after, afterErr := chatQueryID(query, "after_id", 0)
+	minID, minErr := chatQueryID(query, "min_id", 0)
+	limit, limitErr := chatQueryID(query, "limit", 50)
+	if beforeErr != nil || afterErr != nil || minErr != nil || limitErr != nil || limit > 100 ||
+		(before != 0 && after != 0) || minID > after {
+		fail(w, http.StatusBadRequest, "Nieprawidłowe parametry listy wiadomości.")
+		return
 	}
-	return items, rows.Err()
-}
 
-// Older zwraca widoczne wiadomości starsze niż beforeID (0 = najnowsze), rosnąco po id.
-// hasMore oznacza, że istnieją jeszcze starsze.
-func (r *Repository) Older(ctx context.Context, beforeID int64, limit int) (items []Message, hasMore bool, err error) {
-	query := selectMessage + " WHERE m.hidden_at IS NULL"
-	var args []any
-	if beforeID > 0 {
-		query += " AND m.id < ?"
-		args = append(args, beforeID)
-	}
-	query += " ORDER BY m.id DESC LIMIT ?"
-	items, err = r.query(ctx, query, append(args, limit+1)...)
-	if err != nil {
-		return nil, false, err
-	}
-	if hasMore = len(items) > limit; hasMore {
-		items = items[:limit]
-	}
-	for i, j := 0, len(items)-1; i < j; i, j = i+1, j-1 {
-		items[i], items[j] = items[j], items[i]
-	}
-	return items, hasMore, nil
-}
-
-// After zwraca widoczne wiadomości nowsze niż afterID, rosnąco po id.
-func (r *Repository) After(ctx context.Context, afterID int64, limit int) (items []Message, hasMore bool, err error) {
-	items, err = r.query(ctx, selectMessage+" WHERE m.hidden_at IS NULL AND m.id > ? ORDER BY m.id ASC LIMIT ?",
-		afterID, limit+1)
-	if err != nil {
-		return nil, false, err
-	}
-	if hasMore = len(items) > limit; hasMore {
-		items = items[:limit]
-	}
-	return items, hasMore, nil
-}
-
-// HiddenFrom zwraca id ukrytych wiadomości od minID wzwyż, aby klient mógł je usunąć z widoku.
-func (r *Repository) HiddenFrom(ctx context.Context, minID int64) ([]int64, error) {
-	rows, err := r.db.QueryContext(ctx,
-		"SELECT id FROM chat_messages WHERE hidden_at IS NOT NULL AND id >= ? ORDER BY id LIMIT ?", minID, maxHiddenIDs)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	ids := make([]int64, 0)
-	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		ids = append(ids, id)
-	}
-	return ids, rows.Err()
-}
-
-// Create zapisuje wiadomość, o ile autor nie przekroczył limitu.
-func (r *Repository) Create(ctx context.Context, authorID int64, body string) (Message, error) {
-	tx, err := r.db.BeginTx(ctx, nil)
-	if err != nil {
-		return Message{}, err
-	}
-	defer tx.Rollback()
-
-	var recent int
-	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM chat_messages
-		WHERE author_id = ? AND created_at > UTC_TIMESTAMP(3) - INTERVAL ? SECOND`,
-		authorID, RateLimitSeconds).Scan(&recent); err != nil {
-		return Message{}, err
-	}
-	if recent >= RateLimitMessages {
-		return Message{}, ErrRateLimited
-	}
-	result, err := tx.ExecContext(ctx,
-		"INSERT INTO chat_messages (author_id, body, created_at) VALUES (?, ?, UTC_TIMESTAMP(3))", authorID, body)
-	if err != nil {
-		return Message{}, err
-	}
-	id, err := result.LastInsertId()
-	if err != nil {
-		return Message{}, err
-	}
-	message, err := scanMessage(tx.QueryRowContext(ctx, selectMessage+" WHERE m.id = ?", id))
-	if err != nil {
-		return Message{}, err
-	}
-	return message, tx.Commit()
-}
-
-// ListAdmin zwraca wszystkie wiadomości (także ukryte), najnowsze pierwsze.
-func (r *Repository) ListAdmin(ctx context.Context, limit, offset int) ([]Message, error) {
-	return r.query(ctx, selectMessage+" ORDER BY m.id DESC LIMIT ? OFFSET ?", limit, offset)
-}
-
-// SetHidden ukrywa lub przywraca wiadomość; powtórzenie tej samej operacji jest bezpieczne.
-func (r *Repository) SetHidden(ctx context.Context, id, moderatorID int64, hidden bool) error {
-	tx, err := r.db.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	var found int64
-	if err := tx.QueryRowContext(ctx, "SELECT id FROM chat_messages WHERE id = ? FOR UPDATE", id).Scan(&found); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return ErrNotFound
-		}
-		return err
-	}
-	if hidden {
-		_, err = tx.ExecContext(ctx,
-			"UPDATE chat_messages SET hidden_at = UTC_TIMESTAMP(3), hidden_by = ? WHERE id = ? AND hidden_at IS NULL",
-			moderatorID, id)
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+	var messages []chat.Message
+	var hasMore bool
+	if after > 0 {
+		messages, hasMore, err = a.chat.After(ctx, after, int(limit))
 	} else {
-		_, err = tx.ExecContext(ctx, "UPDATE chat_messages SET hidden_at = NULL, hidden_by = NULL WHERE id = ?", id)
+		messages, hasMore, err = a.chat.Older(ctx, before, int(limit))
 	}
 	if err != nil {
-		return err
+		a.dbError(w, r, err)
+		return
 	}
-	return tx.Commit()
+	hiddenIDs := []int64{}
+	if minID > 0 {
+		hiddenIDs, err = a.chat.HiddenFrom(ctx, minID)
+		if err != nil {
+			a.dbError(w, r, err)
+			return
+		}
+	}
+	user, _ := AuthenticatedUser(r)
+	items := make([]residentChatMessage, 0, len(messages))
+	for _, message := range messages {
+		items = append(items, residentChatMessage{chatMessageDTO(message), uint64(message.AuthorID) == user.ID})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": items, "has_more": hasMore, "hidden_ids": hiddenIDs})
+}
+
+func (a *App) createChatMessage(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		Body string `json:"body"`
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
+	if err := decodeStrictJSON(r.Body, &input); err != nil {
+		fail(w, http.StatusBadRequest, "Nieprawidłowe dane wiadomości.")
+		return
+	}
+	body, err := chat.NormalizeBody(input.Body)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, errorResponse{
+			Error: "Popraw treść wiadomości.", Fields: map[string]string{"body": err.Error()},
+		})
+		return
+	}
+	user, _ := AuthenticatedUser(r)
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+	message, err := a.chat.Create(ctx, int64(user.ID), body)
+	if errors.Is(err, chat.ErrRateLimited) {
+		failWithCode(w, http.StatusTooManyRequests, "chat_rate_limited", "Za dużo wiadomości w krótkim czasie. Poczekaj chwilę.")
+		return
+	}
+	if err != nil {
+		a.dbError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]residentChatMessage{"item": {chatMessageDTO(message), true}})
+}
+
+func (a *App) listAdminChatMessages(w http.ResponseWriter, r *http.Request) {
+	options, ok := listPageOptions(w, r)
+	if !ok {
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+	messages, err := a.chat.ListAdmin(ctx, options.Limit+1, (options.Page-1)*options.Limit)
+	if err != nil {
+		a.dbError(w, r, err)
+		return
+	}
+	items := make([]adminChatMessage, 0, len(messages))
+	for _, message := range messages {
+		items = append(items, adminChatMessage{
+			chatMessage: chatMessageDTO(message), AuthorID: message.AuthorID, AuthorEmail: message.AuthorEmail,
+			Hidden: message.HiddenAt != nil, HiddenAt: message.HiddenAt, HiddenBy: message.HiddenBy,
+		})
+	}
+	writeAnnouncementPage(w, items, options)
+}
+
+func (a *App) setChatMessageVisibility(w http.ResponseWriter, r *http.Request) {
+	id, err := parseEventID(r.PathValue("id"))
+	if err != nil {
+		fail(w, http.StatusBadRequest, "Nieprawidłowy identyfikator wiadomości.")
+		return
+	}
+	var input struct {
+		Hidden *bool `json:"hidden"`
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 1024)
+	if err := decodeStrictJSON(r.Body, &input); err != nil || input.Hidden == nil {
+		fail(w, http.StatusBadRequest, "Podaj pole hidden jako true lub false.")
+		return
+	}
+	user, _ := AuthenticatedUser(r)
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+	err = a.chat.SetHidden(ctx, id, int64(user.ID), *input.Hidden)
+	if errors.Is(err, chat.ErrNotFound) {
+		fail(w, http.StatusNotFound, "Nie znaleziono wiadomości.")
+		return
+	}
+	if err != nil {
+		a.dbError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }

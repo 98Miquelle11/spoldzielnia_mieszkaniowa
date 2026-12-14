@@ -360,7 +360,7 @@ func (a *App) saveStructure(w http.ResponseWriter, r *http.Request) {
 	}
 	for i, item := range payload.Items {
 		if _, err = tx.ExecContext(ctx,
-			`INSERT INTO cooperative_structure (organ, position, competencies, sort_order) VALUES (?, ?, ?, ?)` ,
+			`INSERT INTO cooperative_structure (organ, position, competencies, sort_order) VALUES (?, ?, ?, ?)`,
 			item.Organ, item.Position, item.Competencies, i+1,
 		); err != nil {
 			a.dbError(w, r, err)
@@ -426,7 +426,7 @@ func (a *App) saveHistory(w http.ResponseWriter, r *http.Request) {
 	}
 	for i, item := range payload.Items {
 		if _, err = tx.ExecContext(ctx,
-			`INSERT INTO cooperative_history (entry_year, title, description, sort_order) VALUES (?, ?, ?, ?)` ,
+			`INSERT INTO cooperative_history (entry_year, title, description, sort_order) VALUES (?, ?, ?, ?)`,
 			item.Year, item.Title, item.Text, i+1,
 		); err != nil {
 			a.dbError(w, r, err)
@@ -458,9 +458,8 @@ func (a *App) listDocuments(w http.ResponseWriter, r *http.Request) {
 		args = append(args, category)
 	}
 	if search != "" {
-		filters = append(filters, `(title LIKE ? OR purpose LIKE ? OR category LIKE ?)`)
-		term := "%" + search + "%"
-		args = append(args, term, term, term)
+		filters = append(filters, `(LOCATE(?, title) > 0 OR LOCATE(?, purpose) > 0 OR LOCATE(?, category) > 0)`)
+		args = append(args, search, search, search)
 	}
 	query := `SELECT id, section, category, title, purpose, file_name, file_type, file_size, is_published, updated_at
 		FROM content_documents WHERE ` + strings.Join(filters, " AND ") + `
@@ -528,9 +527,8 @@ func (a *App) listAdminDocuments(w http.ResponseWriter, r *http.Request) {
 		args = append(args, category)
 	}
 	if search != "" {
-		filters = append(filters, `(title LIKE ? OR purpose LIKE ? OR category LIKE ?)`)
-		term := "%" + search + "%"
-		args = append(args, term, term, term)
+		filters = append(filters, `(LOCATE(?, title) > 0 OR LOCATE(?, purpose) > 0 OR LOCATE(?, category) > 0)`)
+		args = append(args, search, search, search)
 	}
 	switch publication {
 	case "", "all":
@@ -558,7 +556,7 @@ func (a *App) listAdminDocuments(w http.ResponseWriter, r *http.Request) {
 			a.dbError(w, r, err)
 			return
 		}
-		item.DownloadURL = fmt.Sprintf("/api/content/documents/%d/download", item.ID)
+		item.DownloadURL = fmt.Sprintf("/api/admin/content/documents/%d/download", item.ID)
 		items = append(items, item)
 	}
 	if err := rows.Err(); err != nil {
@@ -727,39 +725,51 @@ func (a *App) deleteDocument(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (a *App) downloadDocument(w http.ResponseWriter, r *http.Request) {
-	id, err := parseEventID(r.PathValue("id"))
-	if err != nil {
-		fail(w, http.StatusBadRequest, "Nieprawidłowy identyfikator dokumentu.")
-		return
+func (a *App) serveDocument(publishedOnly bool) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, err := parseEventID(r.PathValue("id"))
+		if err != nil {
+			fail(w, http.StatusBadRequest, "Nieprawidłowy identyfikator dokumentu.")
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+		defer cancel()
+		query := `SELECT file_name, file_type, file_blob, updated_at FROM content_documents WHERE id = ?`
+		if publishedOnly {
+			query += ` AND is_published = 1`
+		}
+		var fileName, fileType string
+		var payload []byte
+		var updatedAt time.Time
+		err = a.DB.QueryRowContext(ctx, query, id).Scan(&fileName, &fileType, &payload, &updatedAt)
+		if errors.Is(err, sql.ErrNoRows) {
+			fail(w, http.StatusNotFound, "Nie znaleziono dokumentu.")
+			return
+		}
+		if err != nil {
+			a.dbError(w, r, err)
+			return
+		}
+
+		disposition := "attachment"
+		if r.URL.Query().Get("view") == "inline" {
+			switch fileType {
+			case "application/pdf", "text/plain":
+				disposition = "inline"
+			case "text/html":
+				disposition = "inline"
+				w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'")
+			}
+		}
+		if fileType == "text/html" {
+			fileType = "text/html; charset=utf-8"
+		}
+		w.Header().Set("Content-Type", fileType)
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Content-Disposition", mime.FormatMediaType(disposition, map[string]string{"filename": fileName}))
+		w.Header().Set("Cache-Control", "private, no-store")
+		http.ServeContent(w, r, fileName, updatedAt, bytes.NewReader(payload))
 	}
-	isAdmin := false
-	if user, ok := AuthenticatedUser(r); ok && user.Role == "admin" {
-		isAdmin = true
-	}
-	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
-	defer cancel()
-	query := `SELECT title, file_name, file_type, file_size, file_blob FROM content_documents WHERE id = ?`
-	if !isAdmin {
-		query += ` AND is_published = 1`
-	}
-	var title string
-	var fileName, fileType string
-	var fileSize int
-	var payload []byte
-	err = a.DB.QueryRowContext(ctx, query, id).Scan(&title, &fileName, &fileType, &fileSize, &payload)
-	if errors.Is(err, sql.ErrNoRows) {
-		fail(w, http.StatusNotFound, "Nie znaleziono dokumentu.")
-		return
-	}
-	if err != nil {
-		a.dbError(w, r, err)
-		return
-	}
-	w.Header().Set("Content-Type", fileType)
-	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", fileName))
-	w.Header().Set("Cache-Control", "no-store")
-	http.ServeContent(w, r, title, time.Now(), bytes.NewReader(payload[:fileSize]))
 }
 
 func (a *App) adminDocumentMutation(next http.HandlerFunc) http.HandlerFunc {
@@ -777,4 +787,3 @@ func (a *App) handleDocumentUploadCreate(w http.ResponseWriter, r *http.Request)
 func (a *App) handleDocumentUploadUpdate(w http.ResponseWriter, r *http.Request) {
 	a.adminDocumentMutation(a.updateDocument)(w, r)
 }
-
