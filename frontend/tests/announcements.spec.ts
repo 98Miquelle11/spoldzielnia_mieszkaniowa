@@ -244,7 +244,7 @@ test("administrator tworzy, edytuje, publikuje i ukrywa ofertę w przeglądarce"
     await guest.getByLabel("Powierzchnia od (m²)").fill("50");
     await guest.getByLabel("Powierzchnia do (m²)").fill("10");
     await guest.getByRole("button", { name: "Filtruj ogłoszenia" }).click();
-    await expect(guest.getByRole("alert")).toContainText("wartość „od” nie może być większa");
+    await expect(guest.locator("main").getByRole("alert")).toContainText("wartość „od” nie może być większa");
     await guest.getByRole("button", { name: "Wyczyść filtry" }).click();
     await expect(guest.getByRole("link", { name: title })).toHaveCount(0);
     await row.getByRole("button", { name: "Edytuj" }).click();
@@ -258,14 +258,18 @@ test("administrator tworzy, edytuje, publikuje i ukrywa ofertę w przeglądarce"
     await guest.getByLabel("Powierzchnia od (m²)").fill("40");
     await guest.getByLabel("Cena do (zł/mies.)").fill("1500");
     await guest.getByRole("button", { name: "Filtruj ogłoszenia" }).click();
+    await expect(guest).toHaveURL(/min_area=40/);
+    await guest.reload();
+    await expect(guest.getByLabel("Powierzchnia od (m²)")).toHaveValue("40");
     await expect(guest.getByRole("link", { name: title })).toBeVisible();
     await guest.getByRole("link", { name: title }).click();
     await expect(guest.getByRole("heading", { name: title })).toBeVisible();
+    await expect(guest).toHaveTitle(new RegExp(`^${title}`));
     await expect(guest.getByText("Sala na pierwszym piętrze")).toBeVisible();
     await expect(guest.getByText("biuro@example.test")).toBeVisible();
     await expect(guest.getByText("Pomieszczenie")).toBeVisible();
     await expect(guest.getByText("42,5 m²")).toBeVisible();
-    await expect(guest.getByText("1 250 zł/mies.")).toBeVisible();
+    await expect(guest.getByText(/^1\s?250 zł\/mies\.$/)).toBeVisible();
     await expect(guest.getByText("Zarezerwowane")).toBeVisible();
     const detailsURL = guest.url();
 

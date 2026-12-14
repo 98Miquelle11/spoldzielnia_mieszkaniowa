@@ -53,7 +53,7 @@ test("czat: odświeżanie dokłada nowe wiadomości i usuwa ukryte, wysyłanie i
 
   await page.getByLabel("Wiadomość").fill("spam");
   await page.getByRole("button", { name: "Wyślij wiadomość" }).click();
-  await expect(page.getByRole("alert")).toContainText("Za dużo wiadomości");
+  await expect(page.locator("main").getByRole("alert")).toContainText("Za dużo wiadomości");
 });
 
 test("panel moderacji czatu ukrywa wiadomość", async ({ page }) => {

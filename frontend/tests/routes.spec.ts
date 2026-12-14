@@ -61,11 +61,12 @@ test("menu administratora jest rozwinięte na laptopach i nie przepełnia ekranu
 });
 
 test("katalogi udostępniają pliki dokumentów do pobrania", async ({ page }) => {
+  await page.unroute("**/api/content/documents?*");
+  await page.unroute("**/api/content/documents/*/download");
   for (const path of ["/druki", "/regulaminy"] as const) {
     await page.goto(path);
     const links = page.getByRole("link", { name: /^Pobierz / });
-    const count = await links.count();
-    expect(count).toBeGreaterThan(0);
+    await expect(links.first()).toBeVisible();
 
     for (const link of await links.all()) {
       await expect(link).toHaveAttribute("download", "");
@@ -75,6 +76,13 @@ test("katalogi udostępniają pliki dokumentów do pobrania", async ({ page }) =
       expect(response.ok()).toBe(true);
       expect(await response.text()).toContain("<h1>");
     }
+
+    const preview = page.getByRole("link", { name: /^Otwórz / }).first();
+    const previewURL = await preview.getAttribute("href");
+    expect(previewURL).toMatch(/\?view=inline$/);
+    const response = await page.request.get(previewURL!);
+    expect(response.headers()["content-disposition"]).toMatch(/^inline/);
+    expect(response.headers()["content-security-policy"]).toContain("sandbox");
 
     const download = page.waitForEvent("download");
     await links.first().click();
