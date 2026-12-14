@@ -16,6 +16,8 @@ func TestCreateRollsBackWhenAnAttachmentCannotBeSaved(t *testing.T) {
 	}
 	defer db.Close()
 	mock.ExpectBegin()
+	mock.ExpectQuery("SELECT @@SESSION.max_allowed_packet").
+		WillReturnRows(sqlmock.NewRows([]string{"max_allowed_packet"}).AddRow(16 * 1024 * 1024))
 	mock.ExpectExec("INSERT INTO resident_requests").
 		WithArgs(uint64(7), "general", "Temat", "Opis", sqlmock.AnyArg(), Submitted, sqlmock.AnyArg(), sqlmock.AnyArg()).
 		WillReturnResult(sqlmock.NewResult(42, 1))
@@ -37,6 +39,27 @@ func TestCreateRollsBackWhenAnAttachmentCannotBeSaved(t *testing.T) {
 
 	id, err := NewRepository(db).Create(context.Background(), 7, Input{Type: "general", Subject: "Temat", Description: "Opis"}, []Attachment{ok, bad})
 	if id != 0 || !errors.Is(err, saveError) {
+		t.Fatalf("got id=%d err=%v", id, err)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestCreateChecksAttachmentLimitBeforeWriting(t *testing.T) {
+	db, mock, err := sqlmock.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	mock.ExpectBegin()
+	mock.ExpectQuery("SELECT @@SESSION.max_allowed_packet").
+		WillReturnRows(sqlmock.NewRows([]string{"max_allowed_packet"}).AddRow(1024 * 1024))
+	mock.ExpectRollback()
+
+	files := []Attachment{{Payload: make([]byte, 5*1024*1024)}}
+	id, err := NewRepository(db).Create(context.Background(), 7, Input{Type: "general", Subject: "Temat", Description: "Opis"}, files)
+	if id != 0 || !errors.Is(err, ErrPacketLimit) {
 		t.Fatalf("got id=%d err=%v", id, err)
 	}
 	if err := mock.ExpectationsWereMet(); err != nil {

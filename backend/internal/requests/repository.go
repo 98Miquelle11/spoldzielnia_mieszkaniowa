@@ -8,7 +8,10 @@ import (
 	"time"
 )
 
-var ErrTransition = errors.New("niedozwolona zmiana statusu wniosku")
+var (
+	ErrTransition  = errors.New("niedozwolona zmiana statusu wniosku")
+	ErrPacketLimit = errors.New("limit pakietu bazy jest za niski dla załącznika")
+)
 
 type Repository struct{ db *sql.DB }
 
@@ -34,6 +37,20 @@ func (r *Repository) Create(ctx context.Context, userID uint64, input Input, fil
 		return 0, fmt.Errorf("rozpoczęcie zapisu wniosku: %w", err)
 	}
 	defer tx.Rollback()
+
+	if len(files) > 0 {
+		var limit int
+		if err := tx.QueryRowContext(ctx, "SELECT @@SESSION.max_allowed_packet").Scan(&limit); err != nil {
+			return 0, fmt.Errorf("odczyt limitu pakietu bazy: %w", err)
+		}
+		// Pakiet zawiera również metadane pliku i nagłówki protokołu.
+		const packetOverhead = 1024
+		for _, file := range files {
+			if len(file.Payload)+packetOverhead > limit {
+				return 0, ErrPacketLimit
+			}
+		}
+	}
 
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	var signatureTime *time.Time
