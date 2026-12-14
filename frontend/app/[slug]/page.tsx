@@ -6,19 +6,31 @@ import { DocumentCatalog, HistoryContent, StructureContent } from "@/components/
 import { PublicAnnouncements } from "@/components/public-announcements";
 import { findRoute } from "@/lib/routes";
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   return { title: findRoute(slug)?.title ?? "Nie znaleziono strony" };
 }
 
-export default async function Section({ params }: Props) {
+export default async function Section({ params, searchParams }: Props) {
   const { slug } = await params;
   const route = findRoute(slug);
   if (!route) return notFound();
   if (slug === "start") redirect("/");
   if (slug === "przetargi" || slug === "wynajem") {
-	return <PublicAnnouncements type={slug === "przetargi" ? "TENDER" : "RENTAL"} title={route.title} />;
+    const type = slug === "przetargi" ? "TENDER" : "RENTAL";
+    const query = await searchParams;
+    const keys = type === "TENDER"
+      ? ["procedure_status", "deadline_status"]
+      : ["rental_type", "availability", "min_area", "max_area", "min_price", "max_price"];
+    const filters = Object.fromEntries(keys.flatMap(key => {
+      const value = query[key];
+      return typeof value === "string" && value ? [[key, value]] : [];
+    }));
+    return <PublicAnnouncements key={JSON.stringify(filters)} type={type} title={route.title} filters={filters} />;
   }
   if (slug === "struktura") return <StructureContent />;
   if (slug === "historia") return <HistoryContent />;
