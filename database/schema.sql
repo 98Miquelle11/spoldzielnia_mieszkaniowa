@@ -86,11 +86,13 @@ CREATE TABLE IF NOT EXISTS investments (
   gallery_urls JSON NULL,
   status ENUM('PLANNING', 'IN_PROGRESS', 'COMPLETED', 'ON_HOLD') NOT NULL DEFAULT 'PLANNING',
   progress INT NOT NULL DEFAULT 0,
+  is_published BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
     ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY investments_status (status),
+  KEY investments_published_status (is_published, status),
   CONSTRAINT investments_progress_check CHECK (progress >= 0 AND progress <= 100),
   CONSTRAINT investments_budget_check CHECK (budget IS NULL OR budget >= 0),
   CONSTRAINT investments_dates_check CHECK (
@@ -206,4 +208,16 @@ CREATE TABLE IF NOT EXISTS content_documents (
   CONSTRAINT content_documents_size_check CHECK (
     file_size BETWEEN 1 AND 10485760 AND file_size = OCTET_LENGTH(file_blob)
   )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  author_id BIGINT UNSIGNED NOT NULL,
+  body VARCHAR(1000) NOT NULL,
+  created_at DATETIME(3) NOT NULL,
+  hidden_at DATETIME(3) NULL,
+  hidden_by BIGINT UNSIGNED NULL,
+  PRIMARY KEY (id),
+  KEY chat_messages_author_created (author_id, created_at),
+  KEY chat_messages_hidden (hidden_at, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
