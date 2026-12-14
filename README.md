@@ -5,24 +5,22 @@ MySQL/MariaDB.
 
 ## Co działa
 
-Pełny opis funkcji, ról, API i znanych problemów jest w
-[`DOKUMENTACJA.md`](DOKUMENTACJA.md), a wyniki testów w
-[`docs/WYNIKI.md`](docs/WYNIKI.md). W skrócie:
-
-- konta `mieszkaniec` i `admin`, rejestracja z akceptacją administratora,
-  trwałe sesje w bazie (8 h);
-- imprezy kulturalne, przetargi, wynajem, inwestycje i kalendarz terminów
-  z panelami administratora;
-- struktura, historia oraz druki i regulaminy do pobrania, edytowane
-  w panelu treści;
-- E-mieszkaniec: wnioski z załącznikami, statusy z historią i symulowany
-  podpis;
-- formularz kontaktowy ze skrzynką administratora;
-- czat mieszkańców z moderacją.
-
-> ⚠️ W bieżącej wersji (`67b32e8`) backend **nie kompiluje się**, bo brakuje
-> handlerów HTTP czatu (`backend/internal/app/chat.go` jest kopią pakietu
-> `chat`). Szczegóły: `DOKUMENTACJA.md`, rozdz. 16.1.
+- Strona główna i sześć kafelków sekcji.
+- Wszystkie pozycje nawigacji z oryginalnego `config/routes.php`.
+- Publiczna lista `/imprezy` i szczegóły `/imprezy/{id}`: filtry, terminy Europe/Warsaw, obsługa błędów i dużych list.
+- Logowanie, odczyt bieżącej sesji i wylogowanie przez API Go.
+- Konta `mieszkaniec` i `admin`; narzędzie do ich tworzenia.
+- Trwałe sesje MySQL: pozostają aktywne po restarcie backendu, wygasają po 8 h.
+- Panel wydarzeń administratora: lista ze statusem publikacji, tworzenie,
+  edycja, publikowanie, ukrywanie i usuwanie z potwierdzeniem.
+- Przekierowania starych adresów `index.php?page=...`.
+- Rejestracja mieszkańców (`/rejestracja`) z akceptacją w panelu `/admin/uzytkownicy`.
+- E-mieszkaniec: wnioski z załącznikami, statusy i symulowany podpis (`/wnioski`).
+- Formularz kontaktowy zapisujący wiadomości w bazie.
+- Strony „Struktura”, „Historia”, „Druki i wnioski”, „Statut i regulaminy” z treścią.
+- Listy przetargów i wynajmu, szczegóły ogłoszeń oraz kalendarz wydarzeń i terminów przetargów.
+- Lista i szczegóły opublikowanych inwestycji oraz panel `/admin/inwestycje`.
+- Czat dla zalogowanych użytkowników i moderacja w panelu `/admin/czat`.
 
 ## Wymagania
 
@@ -46,34 +44,27 @@ Alternatywnie w terminalu klienta MySQL:
 CREATE DATABASE IF NOT EXISTS mirmilowo CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE mirmilowo;
 SOURCE /pelna/sciezka/do/mirmilowo/database/schema.sql;
-SOURCE /pelna/sciezka/do/mirmilowo/database/seed.sql;
-SOURCE /pelna/sciezka/do/mirmilowo/database/migrations/012_content_management.sql;
-SOURCE /pelna/sciezka/do/mirmilowo/database/migrations/013_investments_publication.sql;
-SOURCE /pelna/sciezka/do/mirmilowo/database/migrations/014_chat.sql;
 ```
 
-W phpMyAdmin po `schema.sql` zaimportuj w ten sam sposób kolejno poniższe pliki
-(polecenia SQL wyżej robią to od razu):
-
-1. `database/seed.sql` — przykładowe wydarzenia i ogłoszenia;
-2. `database/migrations/012_content_management.sql` — struktura, historia
-   i dokumenty demonstracyjne;
-3. `database/migrations/013_investments_publication.sql` — kolumna publikacji
-   inwestycji (bez niej `/api/investments` zwraca 503);
-4. `database/migrations/014_chat.sql` — tabela czatu.
-
-`schema.sql` nie zawiera jeszcze zmian z migracji 013 i 014. Migracja 012 nie
-ustawia kodowania, więc w kliencie konsolowym użyj
-`--default-character-set=utf8mb4`, a w phpMyAdmin kodowania UTF-8. Inaczej
-polskie znaki w dokumentach zapiszą się błędnie.
+Opcjonalnie zaimportuj `database/seed.sql` do tej samej bazy, aby dodać
+przykładowe wydarzenia, ogłoszenia, strukturę spółdzielni, historię i dokumenty.
+Na nowej bazie wystarczy import schematu oraz opcjonalnego pliku z danymi demo.
 
 Jeśli aktualizujesz istniejącą bazę z wcześniejszej wersji, wybierz ją i wykonaj
-brakujące migracje z `database/migrations/` w kolejności numeracji (001–007,
-010–014; numerów 008 i 009 nie ma).
+brakujące migracje z `database/migrations/` w kolejności numeracji.
 
 `database/seed.sql` nie dodaje kont ze wspólnymi hasłami. Konta utworzysz w kroku 3.
 Ponowny import schematu nie usuwa danych. `IF NOT EXISTS` nie aktualizuje jednak
 struktury już istniejących tabel — dla przyszłych zmian przygotuj migracje SQL.
+
+### Limit plików w bazie
+
+Ustaw `max_allowed_packet` na co najmniej `16M`, aby baza obsługiwała pliki
+zgodnie z limitami aplikacji. W XAMPP otwórz konfigurację MySQL (`my.ini`,
+zwykle `C:\xampp\mysql\bin\my.ini`). W sekcji `[mysqld]` ustaw
+`max_allowed_packet=16M` lub pozostaw wyższą wartość. Zrestartuj MySQL i sprawdź
+ustawienie poleceniem `SHOW VARIABLES LIKE 'max_allowed_packet';`.
+Oczekiwana wartość to co najmniej `16777216` bajtów.
 
 ## 2. Uruchom backend Go
 
@@ -261,9 +252,9 @@ frontend/app/               strony Next.js i CSS
 frontend/components/        menu, formularz i stan logowania
 frontend/lib/routes.ts      polskie tytuły, grupy i opisy
 database/schema.sql         struktura MySQL
-database/seed.sql           przykładowe wydarzenia i ogłoszenia
-docs/                       kontrakty API, wyniki testów (WYNIKI.md), opis migracji
-database/migrations/        migracje SQL 001–007, 010–014
+database/seed.sql           przykładowe treści publiczne
+docs/                       opis migracji i dalszych etapów
+database/migrations/        migracje SQL dla istniejących baz
 backend/internal/requests/  wnioski mieszkańców
 frontend/public/dokumenty/  wzory dokumentów
 frontend/tests/             testy Playwright
