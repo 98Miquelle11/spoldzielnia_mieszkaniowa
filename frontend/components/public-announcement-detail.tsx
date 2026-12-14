@@ -1,26 +1,35 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import {
   announcementKinds, announcementLists, availabilities, procedureStatuses, rentalTypes,
   type AnnouncementDetails,
 } from "@/lib/announcements";
 import { formatEventDate } from "@/lib/events";
 
-export async function PublicAnnouncementDetail({ path }: { path: string }) {
+const getAnnouncement = cache(async (path: string): Promise<AnnouncementDetails | null> => {
   const backend = process.env.API_INTERNAL_URL ?? "http://127.0.0.1:8080";
   const response = await fetch(`${backend}/api/announcements/${path}`, {
     cache: "no-store", signal: AbortSignal.timeout(10000),
   }).catch(() => null);
 
   if (response?.status === 404 || response?.status === 400) notFound();
-  if (!response?.ok) {
+  return response?.ok ? response.json() : null;
+});
+
+export async function publicAnnouncementTitle(path: string) {
+  return (await getAnnouncement(path))?.title ?? "Ogłoszenie";
+}
+
+export async function PublicAnnouncementDetail({ path }: { path: string }) {
+  const item = await getAnnouncement(path);
+  if (!item) {
     return <section className="container py-5">
       <h1 className="h3">Ogłoszenie chwilowo niedostępne</h1>
       <p>Odśwież stronę, aby spróbować ponownie.</p>
     </section>;
   }
 
-  const item: AnnouncementDetails = await response.json();
   const formatNumber = (value: number) => new Intl.NumberFormat("pl-PL", { maximumFractionDigits: 2 }).format(value);
   return <section className="container py-5">
     <Link href={announcementLists[item.type]} className="d-inline-block mb-3">Wróć do listy ogłoszeń</Link>

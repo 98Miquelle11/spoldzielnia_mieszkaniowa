@@ -8,9 +8,9 @@ function errorMessage(error: unknown) {
   return error instanceof ContentError ? error.message : "Nie udało się połączyć z serwerem.";
 }
 
-function DocumentLinks({ file, name }: { file: string; name: string }) {
+function DocumentLinks({ file, name, canPreview }: { file: string; name: string; canPreview: boolean }) {
   return <div className="d-flex flex-wrap justify-content-end gap-2">
-    <a className="btn btn-sm btn-outline-primary" href={file} target="_blank" rel="noopener noreferrer" aria-label={`Otwórz ${name}`}>Otwórz</a>
+    {canPreview && <a className="btn btn-sm btn-outline-primary" href={`${file}?view=inline`} target="_blank" rel="noopener noreferrer" aria-label={`Otwórz ${name}`}>Otwórz</a>}
     <a className="btn btn-sm btn-outline-secondary" href={file} download aria-label={`Pobierz ${name}`}>Pobierz</a>
   </div>;
 }
@@ -122,6 +122,6 @@ export function DocumentCatalog({ section }: { section: ContentSection }) {
       <div className="col-md-2 d-flex align-items-end"><button className="btn btn-primary w-100" type="submit">Szukaj</button></div>
     </form>
     {error && <p className="alert alert-danger">{error}</p>}
-    {empty ? <p className="alert alert-info mb-0">Brak opublikowanych dokumentów dla wybranych filtrów.</p> : <div className="card shadow-sm"><div className="table-responsive"><table className="table table-hover align-middle mb-0"><thead><tr><th scope="col">Nazwa dokumentu</th><th scope="col">Kategoria</th><th scope="col">Przeznaczenie</th><th scope="col">Format</th><th scope="col"><span className="visually-hidden">Działania</span></th></tr></thead><tbody>{items.map(doc => <tr key={doc.id}><th scope="row" className="fw-semibold">{doc.title}</th><td>{doc.category}</td><td>{doc.purpose}</td><td><span className="badge text-bg-light border">{doc.file_name.split(".").pop()?.toUpperCase() ?? doc.file_type}</span></td><td className="text-end"><DocumentLinks file={doc.download_url} name={doc.title} /></td></tr>)}</tbody></table></div></div>}
+    {empty ? <p className="alert alert-info mb-0">Brak opublikowanych dokumentów dla wybranych filtrów.</p> : <div className="card shadow-sm"><div className="table-responsive"><table className="table table-hover align-middle mb-0"><thead><tr><th scope="col">Nazwa dokumentu</th><th scope="col">Kategoria</th><th scope="col">Przeznaczenie</th><th scope="col">Format</th><th scope="col"><span className="visually-hidden">Działania</span></th></tr></thead><tbody>{items.map(doc => <tr key={doc.id}><th scope="row" className="fw-semibold">{doc.title}</th><td>{doc.category}</td><td>{doc.purpose}</td><td><span className="badge text-bg-light border">{doc.file_name.split(".").pop()?.toUpperCase() ?? doc.file_type}</span></td><td className="text-end"><DocumentLinks file={doc.download_url} name={doc.title} canPreview={["application/pdf", "text/html", "text/plain"].includes(doc.file_type)} /></td></tr>)}</tbody></table></div></div>}
   </section>;
 }

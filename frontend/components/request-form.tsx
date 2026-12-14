@@ -55,6 +55,11 @@ export function RequestForm() {
       return;
     }
 
+    if (Array.from(description).length > 5000) {
+      setError("Podaj opis o długości do 5000 znaków.");
+      return;
+    }
+
     const validationError = validateFiles(files);
 
     if (fileError || validationError) {
@@ -172,7 +177,6 @@ export function RequestForm() {
             className="form-control"
             rows={6}
             placeholder="Opisz sprawę, z którą zwracasz się do spółdzielni."
-            maxLength={5000}
             required
           />
         </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import {
   availabilities, procedureStatuses, rentalTypes,
@@ -45,20 +46,28 @@ function rangeError(filters: Record<string, string>) {
   return "";
 }
 
-export function PublicAnnouncements({ type, title }: { type: AnnouncementKind; title: string }) {
+export function PublicAnnouncements({ type, title, filters }: {
+  type: AnnouncementKind; title: string; filters: Record<string, string>;
+}) {
+  const router = useRouter();
+  const pathname = usePathname();
   const [page, setPage] = useState(1);
-  const [filters, setFilters] = useState<Record<string, string>>({});
-  const [draft, setDraft] = useState<Record<string, string>>({});
+  const [draft, setDraft] = useState(filters);
   const [filterError, setFilterError] = useState("");
   const { data, error, loading, reload } = useAnnouncementPage<PublicAnnouncement>("/api/announcements", page, type, filters);
+
+  function updateFilters(values: Record<string, string>) {
+    const query = new URLSearchParams(Object.entries(values).filter(([, value]) => value !== ""));
+    router.push(query.size ? `${pathname}?${query}` : pathname, { scroll: false });
+    setPage(1);
+  }
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const validationError = rangeError(draft);
     setFilterError(validationError);
     if (validationError) return;
-    setFilters({ ...draft });
-    setPage(1);
+    updateFilters(draft);
   }
 
   return <section className="container py-5">
@@ -133,9 +142,8 @@ export function PublicAnnouncements({ type, title }: { type: AnnouncementKind; t
             <button type="submit" className="btn btn-primary">Filtruj ogłoszenia</button>
             <button type="button" className="btn btn-outline-secondary" onClick={() => {
               setDraft({});
-              setFilters({});
               setFilterError("");
-              setPage(1);
+              updateFilters({});
             }}>Wyczyść filtry</button>
           </div>
         </div>

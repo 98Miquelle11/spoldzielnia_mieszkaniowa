@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "./auth";
+import { ApiRequestError, apiRequest } from "@/lib/api";
 
 type StatusFilter =
   | "pending"
@@ -34,40 +35,6 @@ type AccountPage = {
   };
 };
 
-async function adminRequest<T>(
-  path: string = "",
-  init: RequestInit = {}
-): Promise<T> {
-  const headers = new Headers(init.headers);
-  headers.set("Content-Type", "application/json");
-
-  const response = await fetch(`/api/admin/users${path}`, {
-    ...init,
-    headers,
-    credentials: "same-origin",
-    cache: "no-store",
-    signal: AbortSignal.timeout(15000),
-  });
-
-  let data;
-
-  try {
-    data = await response.json();
-  } catch {
-    throw new Error(
-      "Nie można odczytać odpowiedzi serwera."
-    );
-  }
-
-  if (!response.ok) {
-    throw new Error(
-      data.error ?? "Nie udało się wykonać operacji."
-    );
-  }
-
-  return data as T;
-}
-
 export function AdminUsers() {
   const { user, loading } = useAuth();
 
@@ -86,8 +53,8 @@ export function AdminUsers() {
     setError("");
 
     try {
-      const data = await adminRequest<AccountPage>(
-        `?status=${statusFilter}&page=${page}&limit=20`
+      const data = await apiRequest<AccountPage>(
+        `/api/admin/users?status=${statusFilter}&page=${page}&limit=20`
       );
 
       setUsers(data.items);
@@ -133,7 +100,7 @@ export function AdminUsers() {
     setMessage("");
 
     try {
-      await adminRequest(`/${account.id}/status`, {
+      await apiRequest(`/api/admin/users/${account.id}/status`, {
         method: "PATCH",
         body: JSON.stringify({ status }),
       });
@@ -146,6 +113,9 @@ export function AdminUsers() {
 
       await loadUsers();
     } catch (err) {
+      if (err instanceof ApiRequestError && err.status === 409) {
+        await loadUsers();
+      }
       setError(
         err instanceof Error
           ? err.message
@@ -168,10 +138,10 @@ export function AdminUsers() {
     return (
       <div className="container py-5">
         <div className="alert alert-warning">
-          Nie masz uprawnień do zarządzania użytkownikami.
+          {user ? "Nie masz uprawnień do zarządzania użytkownikami." : "Zaloguj się, aby przejść do panelu użytkowników."}
         </div>
 
-        <Link href={user ? "/" : "/login"} className="btn btn-primary">
+        <Link href={user ? "/" : "/login?returnTo=%2Fadmin%2Fuzytkownicy"} className="btn btn-primary">
             {user ? "Wróć na stronę główną" : "Przejdź do logowania"}
         </Link>
       </div>

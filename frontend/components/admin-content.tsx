@@ -133,17 +133,20 @@ export function AdminContent() {
     setBusy(true);
     setStatus("");
     try {
+      const formElement = event.currentTarget;
+      const { id, section, ...metadata } = documentDraft;
       const form = new FormData();
-      form.set("data", JSON.stringify(documentDraft));
+      form.set("data", JSON.stringify({ ...metadata, section: section.toUpperCase() }));
       if (documentFile) form.set("file", documentFile);
-      const path = documentDraft.id ? `/api/admin/content/documents/${documentDraft.id}` : "/api/admin/content/documents";
+      const path = id ? `/api/admin/content/documents/${id}` : "/api/admin/content/documents";
       await fetchContent(path, {
-        method: documentDraft.id ? "PUT" : "POST",
+        method: id ? "PUT" : "POST",
         body: form,
       });
+      formElement.reset();
       setDocumentDraft(emptyDocument());
       setDocumentFile(null);
-      setStatus(documentDraft.id ? "Zapisano dokument." : "Dodano dokument.");
+      setStatus(id ? "Zapisano dokument." : "Dodano dokument.");
       await loadContent();
     } catch (error) {
       setStatus(message(error));
@@ -224,15 +227,15 @@ export function AdminContent() {
           <div className="col-12 text-end"><button className="btn btn-outline-primary" type="submit">Filtruj</button></div>
         </form>
 
-        <form className="border rounded p-3 mb-3" onSubmit={submitDocument}>
-          <h3 className="h5">{documentDraft.id ? "Edytuj dokument" : "Nowy dokument"}</h3>
+        <form key={documentDraft.id ?? "new"} className="border rounded p-3 mb-3" onSubmit={submitDocument} aria-labelledby="document-form-title">
+          <h3 className="h5" id="document-form-title">{documentDraft.id ? "Edytuj dokument" : "Nowy dokument"}</h3>
           <div className="row g-2">
-            <div className="col-md-3"><label className="form-label">Sekcja</label><select className="form-select" value={documentDraft.section} onChange={event => setDocumentDraft(value => ({ ...value, section: event.target.value as Section }))}><option value="druki">Druki</option><option value="regulaminy">Regulaminy</option></select></div>
-            <div className="col-md-3"><label className="form-label">Kategoria</label><input className="form-control" value={documentDraft.category} onChange={event => setDocumentDraft(value => ({ ...value, category: event.target.value }))} required /></div>
-            <div className="col-md-6"><label className="form-label">Nazwa dokumentu</label><input className="form-control" value={documentDraft.title} onChange={event => setDocumentDraft(value => ({ ...value, title: event.target.value }))} required /></div>
-            <div className="col-12"><label className="form-label">Przeznaczenie</label><textarea className="form-control" rows={2} value={documentDraft.purpose} onChange={event => setDocumentDraft(value => ({ ...value, purpose: event.target.value }))} required /></div>
-            <div className="col-md-6"><label className="form-label">Plik{documentDraft.id ? " (opcjonalnie, aby podmienić)" : ""}</label><input className="form-control" type="file" onChange={event => setDocumentFile(event.target.files?.[0] ?? null)} required={!documentDraft.id} /></div>
-            <div className="col-md-3"><label className="form-label">Publikacja</label><select className="form-select" value={documentDraft.is_published ? "yes" : "no"} onChange={event => setDocumentDraft(value => ({ ...value, is_published: event.target.value === "yes" }))}><option value="yes">Opublikowany</option><option value="no">Wycofany</option></select></div>
+            <div className="col-md-3"><label className="form-label" htmlFor="document-section">Sekcja</label><select id="document-section" className="form-select" value={documentDraft.section} onChange={event => setDocumentDraft(value => ({ ...value, section: event.target.value as Section }))}><option value="druki">Druki</option><option value="regulaminy">Regulaminy</option></select></div>
+            <div className="col-md-3"><label className="form-label" htmlFor="document-category">Kategoria</label><input id="document-category" className="form-control" value={documentDraft.category} onChange={event => setDocumentDraft(value => ({ ...value, category: event.target.value }))} required /></div>
+            <div className="col-md-6"><label className="form-label" htmlFor="document-title">Nazwa dokumentu</label><input id="document-title" className="form-control" value={documentDraft.title} onChange={event => setDocumentDraft(value => ({ ...value, title: event.target.value }))} required /></div>
+            <div className="col-12"><label className="form-label" htmlFor="document-purpose">Przeznaczenie</label><textarea id="document-purpose" className="form-control" rows={2} value={documentDraft.purpose} onChange={event => setDocumentDraft(value => ({ ...value, purpose: event.target.value }))} required /></div>
+            <div className="col-md-6"><label className="form-label" htmlFor="document-file">Plik{documentDraft.id ? " (opcjonalnie, aby podmienić)" : ""}</label><input id="document-file" className="form-control" type="file" onChange={event => setDocumentFile(event.target.files?.[0] ?? null)} required={!documentDraft.id} /></div>
+            <div className="col-md-3"><label className="form-label" htmlFor="document-publication">Publikacja</label><select id="document-publication" className="form-select" value={documentDraft.is_published ? "yes" : "no"} onChange={event => setDocumentDraft(value => ({ ...value, is_published: event.target.value === "yes" }))}><option value="yes">Opublikowany</option><option value="no">Wycofany</option></select></div>
             <div className="col-md-3 d-flex align-items-end justify-content-end gap-2"><button className="btn btn-primary" type="submit" disabled={busy}>{documentDraft.id ? "Zapisz" : "Dodaj"}</button>{documentDraft.id && <button className="btn btn-outline-secondary" type="button" onClick={() => { setDocumentDraft(emptyDocument()); setDocumentFile(null); }}>Anuluj edycję</button>}</div>
           </div>
         </form>

@@ -81,8 +81,7 @@ export function RegisterForm() {
           <h2 className="h5">Konto zostało utworzone.</h2>
           <p className="mb-0">
             Twoje konto oczekuje na zatwierdzenie przez
-            administratora. Po akceptacji będziesz mógł
-            się zalogować.
+            administratora. Po akceptacji zalogujesz się na swoje konto.
           </p>
         </div>
 
