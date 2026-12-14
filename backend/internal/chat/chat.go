@@ -175,6 +175,11 @@ func (r *Repository) Create(ctx context.Context, authorID int64, body string) (M
 	}
 	defer tx.Rollback()
 
+	// Zapisuj wiadomości jednego autora kolejno, aby równoległe żądania miały wspólny limit.
+	var lockedID int64
+	if err := tx.QueryRowContext(ctx, "SELECT id FROM users WHERE id = ? FOR UPDATE", authorID).Scan(&lockedID); err != nil {
+		return Message{}, err
+	}
 	var recent int
 	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM chat_messages
 		WHERE author_id = ? AND created_at > UTC_TIMESTAMP(3) - INTERVAL ? SECOND`,
