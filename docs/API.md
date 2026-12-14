@@ -102,11 +102,8 @@ bajtów. Dane niespełniające reguł zwracają 400, a zajęty adres zwraca 409
 z kodem `announcement_slug_in_use`. Aktywna sesja administratora jest wymagana
 dla całego panelu API.
 
-- Model `investments` przygotowuje pola edytowane przez administratora:
-  `title, description, budget, start_date, end_date, contractor, gallery_urls,
-  status, progress`. Statusy to `PLANNING`, `IN_PROGRESS`, `COMPLETED`,
-  `ON_HOLD`; postęp musi być liczbą całkowitą z zakresu 0–100. Publiczne ani
-  administracyjne endpointy inwestycji nie są jeszcze częścią tego etapu.
+Kontrakt publicznych i administracyjnych tras inwestycji opisuje
+[Inwestycje i czat](INWESTYCJE_I_CZAT.md).
 
 ### Wnioski i załączniki
 
@@ -142,17 +139,9 @@ dla całego panelu API.
 
 ### Czat i kalendarz
 
-- `chat_messages` przechowuje `id, user_id, body, created_at, hidden_at`.
-  `GET /api/chat/messages` zwraca widoczne komunikaty z `id, author,
-  body, created_at`. Parametry `after_id` i `before_id` obsługują
-  odpytywanie i historię. `POST /api/chat/messages` wymaga aktywnego
-  mieszkańca i JSON `{body}`. Dopuszcza do 1000 znaków i zwraca 201.
-  `DELETE /api/admin/chat/messages/{id}` ukrywa wiadomość i zwraca 204.
-- `GET /api/calendar?from=2026-12-01&to=2027-01-01` zwraca
-  `{items}` z publicznymi terminami. Zakres `from` włącznie i `to`
-  wyłącznie określają dni w `Europe/Warsaw`. Element zawiera `id,
-  category, title, starts_at, ends_at, href`. Kategorie to `event`,
-  `important`, `urgent`, `request_deadline`, `survey_deadline`.
+- Kontrakt czatu i moderacji opisuje [Inwestycje i czat](INWESTYCJE_I_CZAT.md).
+- Widok `/kalendarz` łączy publiczne wydarzenia z `/api/events` (kategoria
+  `event`) i terminy przetargów (kategoria `important`).
 - Gotowe źródło terminów ogłoszeń to
   `GET /api/calendar/announcement-deadlines?from=2030-03-01&to=2030-04-01`.
   Zakres jest półotwarty według dni w `Europe/Warsaw` i ma najwyżej 366 dni.
@@ -161,18 +150,20 @@ dla całego panelu API.
   według terminu i ID. Punkt w czasie ma równe `starts_at` i `ends_at`.
   Przykładowy element to
   `{"id":"announcement:12","category":"important","title":"Przetarg na remont","starts_at":"2030-03-15T11:00:00Z","ends_at":"2030-03-15T11:00:00Z","href":"/ogloszenia/id/12"}`.
-- Terminy wydarzeń mają pochodzić z `cultural_events`. Planowana tabela
-  `calendar_entries` obejmuje
-  pozostałe publiczne wpisy. Administrator zarządza nimi przez
-  `GET/POST /api/admin/calendar` i `PUT/DELETE /api/admin/calendar/{id}`.
+- Planowane rozszerzenie kalendarza obejmuje dodatkowe wpisy administratora
+  oraz kategorie `urgent`, `request_deadline` i `survey_deadline`.
 
 ### Dokumenty i kontakt
 
 - Strony `/druki` i `/regulaminy` udostępniają wzory demonstracyjne
-  z nazwą, formatem i celem. Prywatne załączniki obsługuje API wniosków.
+  z nazwą, formatem i celem. `GET /api/content/documents/{id}/download`
+  udostępnia opublikowany plik. Parametr `view=inline` umożliwia podgląd
+  PDF, HTML i TXT. Administrator korzysta z osobnej trasy
+  `/api/admin/content/documents/{id}/download` także dla wycofanych plików.
+  Prywatne załączniki obsługuje API wniosków.
 - `POST /api/contact` przyjmuje JSON `{name, email, subject, message}`,
   zapisuje wiadomość i zwraca 201 `{"status":"received"}`. Treść przyjmuje do
-  5000 znaków Unicode, a całe żądanie do 64 KiB.
+  5000 znaków Unicode. Żądanie większe niż 64 KiB zwraca `413`.
 - `GET /api/admin/messages` zwraca stronicowaną listę z filtrem
   `status=new`, `status=handled` albo `status=all` (domyślnie wszystkie).
   `GET /api/admin/messages/{id}` zwraca szczegóły. Rekord zawiera pola
@@ -195,6 +186,8 @@ uzupełnij w `database/schema.sql`, a seed w wybranej bazie QA.
 | 004 | D4 | wspólny model `announcements` |
 | 005 | D4 | model `investments` |
 | 006, 007 | D3 | wnioski, historia statusów i załączniki |
-| 008, 009 | D5 | czat i dodatkowe wpisy kalendarza |
 | 010 | Kontakt | czas obsłużenia wiadomości |
 | 011 | Ogłoszenia | status postępowania, parametry wynajmu i dokumenty przetargowe |
+| 012 | Treści | struktura, historia i dokumenty |
+| 013 | Inwestycje | status publikacji |
+| 014 | Czat | wiadomości i moderacja |
