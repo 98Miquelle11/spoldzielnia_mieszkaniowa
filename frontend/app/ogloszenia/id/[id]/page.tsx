@@ -1,8 +1,19 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PublicAnnouncementDetail } from "@/components/public-announcement-detail";
+import { PublicAnnouncementDetail, publicAnnouncementTitle } from "@/components/public-announcement-detail";
 
-export default async function AnnouncementByIDPage({ params }: { params: Promise<{ id: string }> }) {
+type Props = { params: Promise<{ id: string }> };
+
+async function announcementPath(params: Props["params"]) {
   const { id } = await params;
   if (!/^[0-9]+$/.test(id)) notFound();
-  return <PublicAnnouncementDetail path={`id/${encodeURIComponent(id)}`} />;
+  return `id/${encodeURIComponent(id)}`;
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  return { title: await publicAnnouncementTitle(await announcementPath(params)) };
+}
+
+export default async function AnnouncementByIDPage({ params }: Props) {
+  return <PublicAnnouncementDetail path={await announcementPath(params)} />;
 }
