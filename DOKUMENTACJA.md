@@ -84,92 +84,204 @@ W obecnej wersji projektu znajdują się:
 
 ## 3. Funkcjonalności aplikacji — obecnie i docelowo
 
-### 3.1. Strona główna i nawigacja
+Punkty 3.1–3.10 odpowiadają funkcjonalnościom F2–F11 z legendy wymagań. Konta i role (F1) opisuje rozdział 4. Uprawnienia do wszystkich operacji sprawdza backend Go (`RequireRole`), a nie tylko ukrywanie pozycji menu.
 
-**Obecnie:** działa szkielet serwisu. Użytkownik może przechodzić pomiędzy zdefiniowanymi podstronami, a większość z nich wyświetla informację o planowanej funkcjonalności.
+### 3.1. Strona główna i nawigacja (F2)
 
-**Docelowo:** strona główna ma kierować do rzeczywistych treści i usług, w tym bieżących ogłoszeń, istotnych terminów, inwestycji i funkcji przeznaczonych dla mieszkańców.
+**Obecnie:**
 
-### 3.2. Spółdzielnia
+- Strona `/` zawiera nagłówek powitalny z przyciskami „Imprezy kulturalne” i „Kontakt” oraz sześć kafelków: Ogłoszenia, Kalendarz, Inwestycje, Strefa mieszkańca, E-mieszkaniec i Kontakt. Kafelki prowadzą do odpowiednich sekcji.
+- Menu główne zawiera grupy: Spółdzielnia (Struktura, Historia), Ogłoszenia (Imprezy kulturalne, Przetargi, Wynajem, Kalendarz), Inwestycje, Strefa mieszkańca (Druki i wnioski, Statut i regulaminy, Czat mieszkańców), E-mieszkaniec, Kontakt oraz Logowanie.
+- Po zalogowaniu administratora w menu pojawiają się: Panel wydarzeń, Użytkownicy, Panel ogłoszeń, Panel treści oraz lista „Obsługa mieszkańców” (Wnioski, Wiadomości kontaktowe). Panele `/admin/inwestycje` i `/admin/czat` są dostępne pod swoim adresem, ale nie mają odnośnika w menu.
+- Zalogowany użytkownik widzi przycisk wylogowania zamiast „Zaloguj”.
+- Układ oparty na Bootstrap dopasowuje się do szerokości ekranu. Na małych ekranach menu jest zwijane.
+- Adresy dawnej wersji PHP, np. `/index.php?page=...`, są przekierowywane do nowych stron. Nieistniejący adres wyświetla stronę 404.
 
-**Obecnie:** obie strony zawierają już treść demonstracyjną — opis organów spółdzielni (walne zgromadzenie, zarząd, rada nadzorcza, administracja) oraz historię osiedla.
+**Docelowo:** strona główna ma pokazywać bieżące treści (najbliższe wydarzenia, ważne terminy, ostatnie ogłoszenia) zamiast wyłącznie statycznych kafelków.
+
+### 3.2. Struktura i Historia (F3)
+
+**Obecnie:**
+
+- `/struktura` wyświetla organy fikcyjnej spółdzielni: organ, stanowisko i zakres kompetencji (walne zgromadzenie, zarząd, rada nadzorcza, administracja).
+- `/historia` wyświetla chronologię osiedla Mirmiłowo: rok, tytuł i opis wydarzenia.
+- Treści są zapisane w bazie (tabele `cooperative_structure` i `cooperative_history`), a dane demonstracyjne dodaje import bazy.
+- Administrator edytuje obie listy w `/admin/tresci`: dodaje, zmienia i usuwa wpisy oraz ustala ich kolejność. Zapis zastępuje całą listę.
+- Treść jest wyświetlana jako zwykły tekst, bez wykonywania HTML.
+
+**Docelowo:** zakres jest zrealizowany. Do uzupełnienia pozostaje ewentualne rozbudowanie treści demonstracyjnych.
+
+### 3.3. Imprezy kulturalne (F4)
+
+**Obecnie:**
+
+- `/imprezy` pokazuje opublikowane wydarzenia z przełącznikiem „Nadchodzące” / „Archiwalne”, po 20 na stronę. Szczegóły wydarzenia są pod `/imprezy/{id}`.
+- Wydarzenie ma tytuł, opis, miejsce, datę rozpoczęcia i zakończenia. Zakończenie nie może być wcześniejsze niż rozpoczęcie.
+- Daty są zapisywane w UTC i wyświetlane w strefie czasowej `Europe/Warsaw`.
+- Lista obsługuje stan ładowania, pustą listę i błąd pobierania danych.
+- Administrator w `/admin/wydarzenia` widzi wszystkie wydarzenia, także nieopublikowane. Może je dodawać, edytować, publikować, ukrywać i usuwać (z potwierdzeniem).
+
+**Docelowo:** zakres jest zrealizowany.
+
+### 3.4. Przetargi i Wynajem (F5)
+
+**Obecnie:**
+
+- `/przetargi` i `/wynajem` pokazują listy opublikowanych ogłoszeń ze stronicowaniem i filtrami. Wybrane filtry są zapisywane w adresie strony, więc można przesłać link do przefiltrowanej listy.
+- Szczegóły ogłoszenia są pod `/ogloszenia/{slug}` oraz `/ogloszenia/id/{id}`.
+- **Przetarg** zawiera opis, termin składania ofert, status postępowania (ogłoszony, w toku, ocena ofert, zamknięty, unieważniony) oraz do 10 nazwanych dokumentów do pobrania. Filtry: status postępowania oraz termin aktywny lub miniony.
+- **Wynajem** zawiera opis lokalu, dane kontaktowe, rodzaj (lokal, miejsce parkingowe, pomieszczenie), powierzchnię w m², cenę w zł miesięcznie i dostępność (dostępny, zarezerwowany, wynajęty). Filtry: rodzaj, zakres powierzchni, zakres ceny i dostępność.
+- Administrator w `/admin/ogloszenia` tworzy ogłoszenie jako szkic, edytuje je, publikuje i ukrywa. Szkic i ogłoszenie ukryte nie są dostępne publicznie, także pod bezpośrednim adresem.
+- Dokument przetargu można pobrać tylko wtedy, gdy przetarg jest opublikowany.
+
+**Ograniczenia:** moduł publikuje informacje. Nie przyjmuje ofert przetargowych, nie prowadzi rezerwacji ani płatności za wynajem. Nie ma usuwania ogłoszeń z panelu.
+
+**Docelowo:** zakres jest zrealizowany.
+
+### 3.5. Kalendarz i terminy (F6)
+
+**Obecnie:**
+
+- `/kalendarz` wyświetla siatkę miesiąca z przełączaniem miesięcy („Poprzedni”, „Następny”), filtrem kategorii i kolorowymi oznaczeniami kategorii.
+- Kalendarz łączy dwa źródła:
+  - **Imprezy kulturalne** — opublikowane wydarzenia z modułu 3.3;
+  - **Terminy przetargów** — terminy składania ofert z opublikowanych przetargów z modułu 3.4.
+- Kliknięcie wpisu prowadzi do szczegółów wydarzenia albo przetargu.
+- Terminy są wyświetlane w strefie `Europe/Warsaw`.
 
 **Docelowo:**
 
-- **Struktura** — informacje o organizacji spółdzielni, zarządzie i podziale odpowiedzialności.
-- **Historia** — informacje o powstaniu i rozwoju osiedla Mirmiłowo.
+- ręczne dodawanie przez administratora ważnych terminów, spraw pilnych oraz terminów wniosków i ankiet;
+- osobne kategorie i kolory dla tych terminów oraz pełna legenda.
 
-### 3.3. Ogłoszenia
+Tych funkcji nie ma w obecnym kodzie.
 
-**Obecnie:** dla przetargów i wynajmu przygotowano wspólną tabelę `announcements`, publiczne API `GET /api/announcements` oraz stronę szczegółów `/ogloszenia/{slug}`. Strony list `/przetargi` i `/wynajem` nadal są informacyjne.
+### 3.6. Inwestycje (F7)
 
-**Docelowo:**
+**Obecnie:**
 
-- **Imprezy kulturalne** — publikowanie wydarzeń i informacji o spotkaniach dla mieszkańców.
-- **Przetargi** — prezentacja ogłoszeń o przetargach i związanych z nimi terminów.
-- **Wynajem** — przegląd ofert wynajmu lokali lub pomieszczeń.
-- **Kalendarz** — wspólny widok wydarzeń, ważnych terminów, spraw pilnych oraz terminów składania wniosków i ankiet. Kategorie powinny być oznaczane kolorami z czytelną legendą.
+- `/inwestycje` pokazuje opublikowane inwestycje osiedla z postępem prac. Szczegóły są pod `/inwestycje/{id}`.
+- Inwestycja zawiera tytuł, opis, budżet, daty rozpoczęcia i zakończenia, wykonawcę, galerię (do 20 adresów zdjęć), status oraz postęp w procentach.
+- Statusy: planowana, w realizacji, zakończona, wstrzymana. Planowana inwestycja ma postęp 0%, a zakończona 100%.
+- Lista publiczna pokazuje kolejno: w realizacji, planowane, wstrzymane, zakończone. Można filtrować po statusie.
+- Administrator w `/admin/inwestycje` dodaje i edytuje inwestycje oraz aktualizuje postęp. Nowa inwestycja jest ukryta, dopóki administrator jej nie opublikuje.
 
-### 3.4. Inwestycje
+**Ograniczenia:** postęp aktualizuje administrator ręcznie. Nie ma usuwania inwestycji z panelu.
 
-**Obecnie:** dla przetargów i wynajmu przygotowano wspólną tabelę `announcements`, publiczne API `GET /api/announcements` oraz stronę szczegółów `/ogloszenia/{slug}`. Strony list `/przetargi` i `/wynajem` nadal są informacyjne.
+**Docelowo:** zakres jest zrealizowany.
 
-**Docelowo:** lista inwestycji realizowanych na osiedlu, ich opisy, szczegóły, statusy oraz postęp prac.
+### 3.7. Druki i wnioski, statut i regulaminy (F8)
 
-### 3.5. Strefa mieszkańca
+**Obecnie:**
 
-**Obecnie:** „Druki i wnioski” oraz „Statut i regulaminy” udostępniają 9 dokumentów demonstracyjnych (katalog `frontend/public/dokumenty/`). Czat nadal jest stroną zastępczą.
+- `/druki` udostępnia formularze i wzory wniosków, a `/regulaminy` statut i regulaminy.
+- Każda pozycja pokazuje nazwę dokumentu, kategorię, przeznaczenie i format. Listę można filtrować po kategorii i wyszukiwać.
+- Przycisk „Pobierz” pobiera plik. Dla plików PDF, HTML i TXT dostępny jest też przycisk „Otwórz”, który wyświetla dokument w przeglądarce.
+- Dokumenty są przechowywane w bazie danych. Import bazy dodaje dokumenty demonstracyjne.
+- Administrator w `/admin/tresci` dodaje dokumenty (PDF, HTML, DOC, DOCX, ODT, TXT, RTF, do 10 MiB), zmienia ich opis lub plik, publikuje, ukrywa i usuwa. Goście i mieszkańcy widzą tylko dokumenty opublikowane.
 
-**Docelowo:**
+**Docelowo:** dokumenty widoczne wyłącznie dla zalogowanych mieszkańców (np. druki wewnętrzne). Obecnie każdy opublikowany dokument jest publiczny.
 
-- **Druki i wnioski** — udostępnianie dokumentów i formularzy do pobrania.
-- **Statut i regulaminy** — prezentacja zasad działania spółdzielni i dokumentów organizacyjnych.
-- **Czat mieszkańców** — komunikacja między uprawnionymi, zalogowanymi mieszkańcami; przewidziana jest możliwość moderacji.
+### 3.8. Czat mieszkańców i moderacja (F9)
 
-Dostęp do funkcji wymagających uwierzytelnienia powinien być sprawdzany po stronie serwera PHP, nie wyłącznie przez ukrywanie pozycji menu.
-Sprostowanie: projekt nie używa PHP. Uprawnienia są sprawdzane po stronie backendu Go za pomocą `RequireRole`.
+**Obecnie:**
 
-### 3.6. E-mieszkaniec
+- `/czat` to jedna wspólna rozmowa zalogowanych, aktywnych mieszkańców i administratorów. Gość widzi zaproszenie do logowania.
+- Wiadomości są zapisywane w bazie. Interfejs co 5 sekund pobiera nowe wiadomości, a starszą historię doczytuje na żądanie.
+- Autor jest pokazywany jako „Mieszkaniec #numer” albo „Administrator”, bez adresu e-mail. Własne wiadomości są oznaczone dopiskiem „(Ty)”.
+- Wiadomość ma od 1 do 1000 znaków. Jedno konto może wysłać najwyżej 10 wiadomości w ciągu 30 sekund. Po przekroczeniu limitu pojawia się komunikat o odczekaniu.
+- Administrator w `/admin/czat` widzi wszystkie wiadomości wraz z e-mailem autora. Może wiadomość ukryć albo przywrócić. Ukryta wiadomość znika u mieszkańców przy kolejnym odświeżeniu, ale pozostaje w bazie z informacją, kto i kiedy ją ukrył.
 
-**Obecnie:** zalogowany mieszkaniec może już złożyć wniosek z załącznikami, wykonać symulację podpisu i śledzić status wniosku. Wniosek i załączniki widzi tylko ich właściciel oraz administrator. Administrator zmienia status przez API.
+**Ograniczenia:** czat działa przez cykliczne odpytywanie serwera. Nie ma rozmów prywatnych, pokoi ani załączników.
 
-**Docelowo:**
+**Docelowo:** możliwość usuwania własnych wiadomości przez autora.
 
-- elektroniczne wypełnianie i przesyłanie wniosków;
-- dołączanie załączników;
-- podgląd statusu zgłoszenia;
-- demonstracja procesu podpisywania dokumentów Profilem Zaufanym.
+### 3.9. E-mieszkaniec (F10)
 
-**Zastrzeżenie:** podpis elektroniczny będzie symulowany, bez rzeczywistego uwierzytelnienia państwowego i bez skutków prawnych.
+**Obecnie:**
 
-### 3.7. Kontakt
+- `/e-mieszkaniec` prowadzi do „Złóż wniosek” (`/wnioski/nowy`) i „Moje wnioski” (`/wnioski`). Funkcje są dostępne dla zalogowanego, aktywnego mieszkańca.
+- Mieszkaniec wybiera rodzaj sprawy (sprawa ogólna, awaria lub naprawa, remont lokalu, miejsce parkingowe), podaje temat (do 200 znaków) i opis (do 5000 znaków).
+- Może dołączyć do 3 plików PDF, PNG lub JPEG, każdy do 5 MiB. Serwer sprawdza, czy zawartość pliku zgadza się z rozszerzeniem.
+- Formularz ma jawnie oznaczone pole „Symulacja podpisu elektronicznego”. Zaznaczenie zapisuje czas symulacji. Nie jest to prawdziwy podpis Profilem Zaufanym i nie ma skutków prawnych.
+- Wniosek, jego pliki i pierwszy wpis historii zapisują się razem. Błąd dowolnego elementu anuluje cały zapis.
+- Mieszkaniec widzi tylko własne wnioski i ich załączniki. Wejście na adres cudzego wniosku kończy się komunikatem, że wniosku nie znaleziono.
+- Administrator obsługuje wnioski w `/admin/wnioski` i `/admin/wnioski/{id}`. Statusy zmieniają się w kolejności: wysłany → w trakcie albo odrzucony, w trakcie → zakończony albo odrzucony. Każda zmiana trafia do historii wniosku, którą mieszkaniec widzi w `/wnioski/{id}`.
 
-**Obecnie:** na stronie `/kontakt` działa formularz kontaktowy. Wiadomości są zapisywane w tabeli `contact_messages`, a administrator odczytuje je przez `GET /api/admin/messages`.
+**Ograniczenia:** nie ma powiadomień e-mail, odpowiedzi mieszkańca w trakcie obsługi, edycji ani usuwania złożonego wniosku.
 
-**Docelowo:** dane kontaktowe spółdzielni oraz formularz umożliwiający przesłanie wiadomości.
+**Docelowo:** status „wymaga uzupełnienia” z możliwością odpowiedzi mieszkańca oraz zapisywanie wniosku jako szkicu przed złożeniem.
 
-### 3.8. Konta i administracja
+### 3.10. Kontakt (F11)
 
-**Obecnie:** rejestracja jest już zaimplementowana. Formularz `/rejestracja` tworzy konto mieszkańca ze statusem `pending`. Administrator akceptuje lub odrzuca je w panelu `/admin/uzytkownicy`. Logować się mogą tylko konta o statusie `active`.
+**Obecnie:**
 
-Dostępny jest również panel administracyjny wydarzeń pod adresem `/admin/wydarzenia`, który umożliwia dodawanie, edytowanie, publikowanie, ukrywanie i usuwanie wydarzeń.
-Operacje administracyjne są zabezpieczone po stronie backendu Go. Dostęp do endpointów `/api/admin/events` wymaga zalogowania i posiadania roli `admin`. Kontrola uprawnień realizowana jest za pomocą mechanizmu `RequireRole`.
+- `/kontakt` pokazuje dane kontaktowe spółdzielni (telefon, adres e-mail) i godziny obsługi oraz formularz kontaktowy.
+- Formularz zawiera: imię i nazwisko (do 120 znaków), e-mail, temat (do 200 znaków) i wiadomość (do 5000 znaków). Nie wymaga logowania.
+- Wysłana wiadomość trafia do skrzynki w aplikacji. Administrator przegląda ją w `/admin/wiadomosci`, filtruje na nowe i obsłużone oraz oznacza jako obsłużone.
 
-**Ograniczenia:** nie ma jeszcze pełnego panelu zarządzania kontami użytkowników ani wszystkich planowanych funkcji administracyjnych.
+**Ograniczenia:** formularz nie wysyła e-maili. Dane kontaktowe są wpisane w kodzie strony i nie można ich edytować w panelu.
 
-**Docelowo:** system kont z rolami i ograniczonym dostępem do funkcji, panel mieszkańca oraz panel administracyjny umożliwiający zarządzanie treściami, obsługę zgłoszeń i moderowanie czatu. Możliwość samodzielnej rejestracji została wymieniona w pierwotnym opisie projektu, ale jej sposób działania nie jest jeszcze określony i nie jest zaimplementowany.
+**Docelowo:** edycja danych kontaktowych przez administratora oraz notatki administratora do wiadomości.
 
-## 4. Role użytkowników
+## 4. Role i konta użytkowników
 
-| Rola | Uprawnienia docelowe | Stan obecny |
+W bazie istnieją dwie role: `mieszkaniec` i `admin`. Gość nie ma konta ani sesji. Stan konta (`pending`, `active`, `rejected`) jest osobną cechą. Backend sprawdza go przy logowaniu i przy każdym żądaniu do chronionej funkcji.
+
+### 4.1. Uprawnienia
+
+| Funkcja | Gość | Aktywny mieszkaniec | Aktywny administrator |
+| --- | --- | --- | --- |
+| Publiczne strony, ogłoszenia, wydarzenia i kalendarz | Tak | Tak | Tak |
+| Dokumenty publiczne i formularz kontaktowy | Tak | Tak | Tak |
+| Dokumenty „Dla mieszkańców” | Nie | Docelowo (nie zaimplementowano) | Docelowo (nie zaimplementowano) |
+| Czat | Nie | Odczyt i pisanie. Usuwanie własnych wiadomości: docelowo | Odczyt, pisanie, ukrywanie i przywracanie wszystkich wiadomości |
+| Utworzenie, symulowany podpis i złożenie własnego wniosku | Nie | Tak | Nie |
+| Cudzy wniosek i jego załączniki | Nie | Nie | Odczyt i obsługa |
+| Zmiana statusu wniosku | Nie | Nie | Tak |
+| Treści i dokumenty | Odczyt opublikowanych | Odczyt opublikowanych | Dodawanie, edycja, publikacja, ukrywanie, usuwanie dokumentów |
+| Struktura i historia | Odczyt | Odczyt | Edycja |
+| Dane kontaktowe | Odczyt | Odczyt | Odczyt. Edycja: docelowo |
+| Akceptacja rejestracji | Nie | Nie | Tak |
+| Zmiana roli i blokowanie kont | Nie | Nie | Docelowo (nie zaimplementowano) |
+| Skrzynka kontaktowa | Nie | Nie | Tak |
+| Zmiana własnego hasła | Nie | Docelowo (nie zaimplementowano) | Docelowo (nie zaimplementowano) |
+
+Ograniczenia egzekwuje API backendu Go, a nie tylko ukrywanie pozycji menu. Ręczne wpisanie adresu albo wysłanie żądania poza przeglądarką nie nadaje uprawnień:
+
+- brak aktywnej sesji na prywatnym endpoincie → HTTP 401;
+- niewłaściwa rola → HTTP 403;
+- próba odczytu cudzego wniosku lub załącznika przez mieszkańca → HTTP 404.
+
+### 4.2. Rejestracja wymagająca akceptacji
+
+Użytkownik wypełnia formularz `/rejestracja`: adres e-mail, hasło i powtórzenie hasła. Hasło musi mieć 12–72 bajty (polskie znaki zajmują więcej niż jeden bajt). Serwer tworzy wyłącznie konto z rolą `mieszkaniec` w stanie `pending`, bez sesji. Próba dopisania roli lub stanu do danych rejestracji jest odrzucana. Zajęty adres e-mail daje komunikat, że konto już istnieje.
+
+Administrator w `/admin/uzytkownicy` filtruje konta (oczekujące, aktywne, odrzucone, wszystkie) i zatwierdza albo odrzuca konto oczekujące. Weryfikacja, czy osoba mieszka na osiedlu, jest decyzją administratora. Aplikacja nie sprawdza tego w zewnętrznych rejestrach. Dopiero stan `active` umożliwia logowanie.
+
+| Stan | Znaczenie | Logowanie i funkcje prywatne |
 | --- | --- | --- |
-| **Gość** | Przeglądanie publicznej części serwisu | Może korzystać z publicznych stron i stron zastępczych bez logowania |
-| **Mieszkaniec** | Po zalogowaniu dostęp do prywatnych funkcji, w tym czatu i E-mieszkańca | Kod rozpoznaje rolę `mieszkaniec` w sesji, ale chronione funkcje nie są jeszcze gotowe |
-| **Administrator** | Dostęp do panelu zarządzania treściami, zgłoszeniami i moderacji | Kod rozpoznaje rolę `admin` w sesji, ale panel i kompletne sprawdzanie dostępu nie istnieją |
+| `pending` | Oczekiwanie na decyzję | Niedostępne. Po poprawnym haśle komunikat o oczekiwaniu na zatwierdzenie |
+| `active` | Konto zatwierdzone | Dostęp zgodnie z rolą |
+| `rejected` | Rejestracja odrzucona | Niedostępne. Komunikat o odrzuceniu rejestracji |
+| `blocked` | Konto zablokowane | Docelowo (nie zaimplementowano) |
 
-Gość nie musi posiadać konta. Mieszkaniec i administrator docelowo mają być użytkownikami zapisanymi w tabeli `users`, z hasłami przechowywanymi jako hashe, a nie tekst jawny.
+Decyzję można podjąć tylko dla konta oczekującego. Jeśli dwóch administratorów jednocześnie podejmie sprzeczne decyzje, obowiązuje pierwsza, a druga kończy się komunikatem o konflikcie.
 
-**Obecnie nie należy zakładać, że uprawnienia są skutecznie egzekwowane**, ponieważ w projekcie nie ma chronionych paneli ani kompletnego mechanizmu kontroli dostępu do tras.
+Konto administratora tworzy się wyłącznie narzędziem konsolowym `backend/cmd/create-user`. Nie ma publicznej rejestracji administratora. Narzędzie nie nadpisuje istniejącego konta.
+
+**Docelowo (wg wzoru dokumentacji):** podawanie nazwy wyświetlanej i adresu lokalu przy rejestracji, tworzenie aktywnych kont przez administratora w panelu, zmiana roli, blokowanie i odblokowywanie kont z ochroną ostatniego administratora.
+
+### 4.3. Logowanie, hasła i sesje
+
+- Logowanie znajduje się pod `/login`. Przy błędnym e-mailu lub haśle wyświetla się jeden wspólny komunikat „Nieprawidłowy e-mail lub hasło”, więc nie da się sprawdzić, czy konto istnieje.
+- Hasła są zapisywane jako skrót bcrypt. Hasło nie jest przechowywane jawnym tekstem.
+- Sesja trwa 8 godzin od zalogowania. Przeglądarka otrzymuje losowy token w ciasteczku `mirmilowo_session` z flagami `HttpOnly` i `SameSite=Lax`. Baza przechowuje tylko skrót SHA-256 tokenu, dlatego sesje działają także po restarcie backendu.
+- Przy pracy przez HTTPS albo z ustawieniem `COOKIE_SECURE=true` ciasteczko ma dodatkowo flagę `Secure`.
+- Po zalogowaniu użytkownik wraca na stronę, z której został odesłany do logowania (dotyczy wybranych paneli administratora i czatu). W pozostałych przypadkach trafia na stronę główną.
+- Wylogowanie usuwa sesję z bazy i wygasza ciasteczko.
+
+**Docelowo (wg wzoru dokumentacji):** zmiana własnego hasła po podaniu obecnego (z unieważnieniem wszystkich sesji), skróty haseł Argon2id oraz limit nieudanych prób logowania.
 
 ## 5. Technologie i struktura projektu
 
