@@ -12,7 +12,7 @@
 
 **Zespół:** 12 osób  
 
-**Stan projektu:** etapy 1, 2 i 4 wykonane; etapy 3, 9, 11 i 12 w dużej części wykonane; etapy 5–8 i 10 w trakcie lub planowane
+**Stan projektu:** etapy 1–6 i 8–11 wykonane; etapy 7 i 12 częściowo wykonane
 
 ---
 
@@ -36,14 +36,14 @@ Projekt ma charakter dydaktyczny i jest przeznaczony do lokalnego uruchamiania. 
 | 2 | Baza danych, konta użytkowników, logowanie, wylogowanie, role i uprawnienia | **wykonany** - dodano rejestrację mieszkańców z akceptacją przez administratora oraz statusy kont (`pending`, `active`, `rejected`). |
 | 3 | Spółdzielnia: Struktura i Historia | **wykonany** - strony „Struktura” i „Historia” zawierają treść demonstracyjną. |
 | 4 | Ogłoszenia: Imprezy kulturalne | **Wykonany w aktualnym zakresie** - działa publiczna lista wydarzeń, szczegóły, filtrowanie oraz panel administratora umożliwiający zarządzanie wydarzeniami. |
-| 5 | Ogłoszenia: Przetargi | Planowany |
-| 6 | Ogłoszenia: Wynajem | Planowany |
-| 7 | Kalendarz wydarzeń i terminów | Planowany |
-| 8 | Inwestycje | Planowany |
+| 5 | Ogłoszenia: Przetargi | **Wykonany** - lista `/przetargi` z filtrami (status postępowania, termin), szczegóły, dokumenty przetargowe, panel `/admin/ogloszenia`. |
+| 6 | Ogłoszenia: Wynajem | **Wykonany** - lista `/wynajem` z filtrami (rodzaj, powierzchnia, cena, dostępność), szczegóły, panel `/admin/ogloszenia`. |
+| 7 | Kalendarz wydarzeń i terminów | **Częściowo wykonany** - widok `/kalendarz` łączy wydarzenia kulturalne i terminy przetargów; brak własnych wpisów administratora i kategorii „pilne”, „termin wniosków”, „termin ankiet”. |
+| 8 | Inwestycje | **Wykonany** - lista `/inwestycje` z filtrem statusu i paskiem postępu, szczegóły `/inwestycje/{id}`, panel `/admin/inwestycje` z publikacją. |
 | 9 | Strefa mieszkańca: Druki i wnioski, Statut i regulaminy | **wykonany** - 9 dokumentów demonstracyjnych do otwarcia i pobrania. |
-| 10 | Czat mieszkańców | Planowany |
-| 11 | E-mieszkaniec | Planowany |
-| 12 | Kontakt, integracja oraz testy końcowe | **częściowo wykonany**: dodano formularz kontaktowy zapisujący wiadomości w bazie oraz testy Playwright. |
+| 10 | Czat mieszkańców | **Wykonany** - `/czat` dla zalogowanych mieszkańców i administratora (historia, odświeżanie co 5 s), moderacja w `/admin/czat`. |
+| 11 | E-mieszkaniec | **Wykonany** - wnioski z załącznikami, szczegóły `/wnioski/{id}`, symulowany podpis, obsługa w panelu `/admin/wnioski`. |
+| 12 | Kontakt, integracja oraz testy końcowe | **Częściowo wykonany**: dodano formularz kontaktowy zapisujący wiadomości w bazie oraz testy Playwright. |
 
 ### 2.2. Co jest już dostępne
 
@@ -77,10 +77,20 @@ W obecnej wersji projektu znajdują się:
 - strony „Struktura” i „Historia” z treścią demonstracyjną;
 - dokumenty do pobrania w „Druki i wnioski” oraz „Statut i regulaminy”;
 - publiczne API ogłoszeń (przetargi i wynajem) i strona szczegółów `/ogloszenia/{slug}`;
-- testy przeglądarkowe Playwright w katalogu `frontend/tests/`.
+- testy przeglądarkowe Playwright w katalogu `frontend/tests/`;
+- listy przetargów (`/przetargi`) i ofert wynajmu (`/wynajem`) z filtrami i stronicowaniem; dokumenty przetargowe do pobrania;
+- panel ogłoszeń `/admin/ogloszenia`: tworzenie, edycja, publikowanie i ukrywanie przetargów i ofert wynajmu;
+- kalendarz `/kalendarz` z wydarzeniami kulturalnymi i terminami przetargów (strefa `Europe/Warsaw`);
+- lista inwestycji `/inwestycje` i szczegóły `/inwestycje/{id}` (opis, terminy, budżet, wykonawca, galeria, postęp);
+- panel inwestycji `/admin/inwestycje`; nowa inwestycja jest ukryta do czasu publikacji;
+- czat mieszkańców `/czat`: autor widoczny jako „Mieszkaniec #id” lub „Administrator”, bez adresu e-mail; limit 10 wiadomości na 30 s;
+- moderacja czatu `/admin/czat`: ukrywanie i przywracanie wiadomości (historia zostaje w bazie);
+- panel treści `/admin/tresci`: edycja struktury i historii spółdzielni oraz dodawanie dokumentów (PDF, DOC, DOCX, ODT, RTF, TXT, HTML, do 10 MiB) z publikacją;
+- panel wniosków `/admin/wnioski` i szczegóły wniosku mieszkańca `/wnioski/{id}`;
+- skrzynka wiadomości kontaktowych `/admin/wiadomosci` z oznaczaniem jako obsłużone.
 
 **Ograniczenie zakresu:** pozostałe moduły opisane w dokumentacji nadal są planowane. Czat, wnioski, kalendarz i inne funkcjonalności wymagają dalszej implementacji.
-**Aktualizacja:** wnioski są już zaimplementowane. Do wykonania pozostają czat, kalendarz, inwestycje (API i widoki) oraz listy przetargów i wynajmu.
+**Aktualizacja:** do wykonania pozostają rozszerzenia kalendarza (własne wpisy administratora i dodatkowe kategorie terminów).
 
 ## 3. Funkcjonalności aplikacji — obecnie i docelowo
 
@@ -101,7 +111,7 @@ W obecnej wersji projektu znajdują się:
 
 ### 3.3. Ogłoszenia
 
-**Obecnie:** dla przetargów i wynajmu przygotowano wspólną tabelę `announcements`, publiczne API `GET /api/announcements` oraz stronę szczegółów `/ogloszenia/{slug}`. Strony list `/przetargi` i `/wynajem` nadal są informacyjne.
+**Obecnie:** działają listy `/przetargi` i `/wynajem` z filtrami, strony szczegółów `/ogloszenia/{slug}` oraz panel `/admin/ogloszenia`. Przetarg ma status postępowania i do 10 dokumentów do pobrania; oferta wynajmu ma rodzaj, powierzchnię, cenę i dostępność. Kalendarz `/kalendarz` pokazuje wydarzenia kulturalne i terminy przetargów.
 
 **Docelowo:**
 
@@ -112,13 +122,13 @@ W obecnej wersji projektu znajdują się:
 
 ### 3.4. Inwestycje
 
-**Obecnie:** dla przetargów i wynajmu przygotowano wspólną tabelę `announcements`, publiczne API `GET /api/announcements` oraz stronę szczegółów `/ogloszenia/{slug}`. Strony list `/przetargi` i `/wynajem` nadal są informacyjne.
+**Obecnie:** publiczna lista `/inwestycje` z filtrem statusu i paskiem postępu oraz strona `/inwestycje/{id}` (opis, terminy, budżet, wykonawca, galeria). Administrator dodaje i edytuje inwestycje w `/admin/inwestycje`; nowa inwestycja jest ukryta, dopóki jej nie opublikuje. Statusy: planowana, w realizacji, wstrzymana, zakończona.
 
 **Docelowo:** lista inwestycji realizowanych na osiedlu, ich opisy, szczegóły, statusy oraz postęp prac.
 
 ### 3.5. Strefa mieszkańca
 
-**Obecnie:** „Druki i wnioski” oraz „Statut i regulaminy” udostępniają 9 dokumentów demonstracyjnych (katalog `frontend/public/dokumenty/`). Czat nadal jest stroną zastępczą.
+**Obecnie:** „Druki i wnioski” oraz „Statut i regulaminy” udostępniają 9 dokumentów demonstracyjnych (katalog `frontend/public/dokumenty/`). Czat `/czat` działa dla zalogowanych mieszkańców i administratora. Wiadomości odświeżają się co 5 sekund, a e-mail autora nie jest pokazywany innym. Administrator moderuje czat w `/admin/czat`, ukrywając wiadomości (nie są usuwane z bazy). Dokumenty i treści stron „Struktura” i „Historia” są przechowywane w bazie i edytowane w panelu `/admin/tresci`.
 
 **Docelowo:**
 
@@ -131,7 +141,7 @@ Sprostowanie: projekt nie używa PHP. Uprawnienia są sprawdzane po stronie back
 
 ### 3.6. E-mieszkaniec
 
-**Obecnie:** zalogowany mieszkaniec może już złożyć wniosek z załącznikami, wykonać symulację podpisu i śledzić status wniosku. Wniosek i załączniki widzi tylko ich właściciel oraz administrator. Administrator zmienia status przez API.
+**Obecnie:** zalogowany mieszkaniec może już złożyć wniosek z załącznikami, wykonać symulację podpisu i śledzić status wniosku. Wniosek i załączniki widzi tylko ich właściciel oraz administrator. Administrator przegląda wnioski i zmienia ich status w panelu `/admin/wnioski`.
 
 **Docelowo:**
 
@@ -144,7 +154,7 @@ Sprostowanie: projekt nie używa PHP. Uprawnienia są sprawdzane po stronie back
 
 ### 3.7. Kontakt
 
-**Obecnie:** na stronie `/kontakt` działa formularz kontaktowy. Wiadomości są zapisywane w tabeli `contact_messages`, a administrator odczytuje je przez `GET /api/admin/messages`.
+**Obecnie:** na stronie `/kontakt` działa formularz kontaktowy. Wiadomości są zapisywane w tabeli `contact_messages`, a administrator przegląda je w panelu `/admin/wiadomosci` i oznacza jako obsłużone.
 
 **Docelowo:** dane kontaktowe spółdzielni oraz formularz umożliwiający przesłanie wiadomości.
 
@@ -161,15 +171,15 @@ Operacje administracyjne są zabezpieczone po stronie backendu Go. Dostęp do en
 
 ## 4. Role użytkowników
 
-| Rola | Uprawnienia docelowe | Stan obecny |
-| --- | --- | --- |
-| **Gość** | Przeglądanie publicznej części serwisu | Może korzystać z publicznych stron i stron zastępczych bez logowania |
-| **Mieszkaniec** | Po zalogowaniu dostęp do prywatnych funkcji, w tym czatu i E-mieszkańca | Kod rozpoznaje rolę `mieszkaniec` w sesji, ale chronione funkcje nie są jeszcze gotowe |
-| **Administrator** | Dostęp do panelu zarządzania treściami, zgłoszeniami i moderacji | Kod rozpoznaje rolę `admin` w sesji, ale panel i kompletne sprawdzanie dostępu nie istnieją |
+| Rola | Stan obecny |
+| --- | --- |
+| **Gość** | Strony publiczne, wydarzenia, ogłoszenia, kalendarz, inwestycje, dokumenty, formularz kontaktowy, rejestracja |
+| **Mieszkaniec** | Po akceptacji konta: własne wnioski z załącznikami oraz czat |
+| **Administrator** | Panele: wydarzeń, ogłoszeń, inwestycji, treści, użytkowników, wniosków, wiadomości i moderacji czatu; udział w czacie |
 
 Gość nie musi posiadać konta. Mieszkaniec i administrator docelowo mają być użytkownikami zapisanymi w tabeli `users`, z hasłami przechowywanymi jako hashe, a nie tekst jawny.
 
-**Obecnie nie należy zakładać, że uprawnienia są skutecznie egzekwowane**, ponieważ w projekcie nie ma chronionych paneli ani kompletnego mechanizmu kontroli dostępu do tras.
+**Obecnie** Uprawnienia są egzekwowane po stronie backendu Go (`RequireRole`); dostęp do wniosków dodatkowo sprawdza właściciela rekordu.
 
 ## 5. Technologie i struktura projektu
 
@@ -306,6 +316,18 @@ W projekcie wyróżnić można kilka najważniejszych plików i katalogów odpow
 | `database/seed.sql` | Plik zawierający przykładowe wydarzenia kulturalne. |
 | `frontend/next.config.ts` | Konfiguracja Next.js, w tym przekazywanie żądań API do backendu Go. |
 | `frontend/package.json` | Definicja zależności frontendu oraz skryptów służących do uruchamiania, budowania i sprawdzania aplikacji. |
+| `backend/internal/app/resident_accounts.go` | Rejestracja mieszkańców i decyzje administratora o kontach. |
+| `backend/internal/app/resident_requests.go` | Składanie, odczyt i zmiana statusu wniosków. |
+| `backend/internal/app/request_upload.go` | Walidacja załączników wniosków. |
+| `backend/internal/app/contact_messages.go` | Formularz kontaktowy i skrzynka administratora. |
+| `backend/internal/app/admin_announcements.go` | Zarządzanie przetargami i ofertami wynajmu. |
+| `backend/internal/app/investments.go` | Publiczne i administracyjne API inwestycji. |
+| `backend/internal/app/chat.go` | Czat mieszkańców i moderacja. |
+| `backend/internal/app/content.go` | Struktura, historia i dokumenty spółdzielni. |
+| `frontend/components/public-calendar.tsx` | Widok kalendarza. |
+| `frontend/components/resident-chat.tsx` | Okno czatu. |
+| `frontend/components/admin-content.tsx` | Panel treści. |
+| `database/migrations/` | Migracje SQL do aktualizacji istniejącej bazy. |
 
 **Sposób działania aplikacji:**
 
@@ -348,6 +370,11 @@ W przypadku korzystania z XAMPP należy wykonać następujące czynności:
 
 Plik `schema.sql` tworzy w wybranej bazie między innymi tabele `users` dla kont,
 `sessions` dla sesji oraz `cultural_events` dla wydarzeń kulturalnych.
+Schemat tworzy również tabele `announcements`, `announcement_documents`, `investments`, `contact_messages`, `resident_requests`, `request_status_history`, `request_attachments`, `cooperative_structure`, `cooperative_history`, `content_documents` i `chat_messages`.
+
+Migracje mają numery 001–007 oraz 010–014 (numerów 008 i 009 nie ma). Przy imporcie migracji z terminala użyj kodowania `--default-character-set=utf8mb4`, inaczej polskie znaki w dokumentach mogą się zepsuć.
+
+Aby baza przyjmowała pliki (dokumenty do 10 MiB, załączniki do 5 MiB), ustaw w `my.ini` (XAMPP: `C:\xampp\mysql\bin\my.ini`, sekcja `[mysqld]`) wartość `max_allowed_packet=16M` i zrestartuj MySQL. Szczegóły są w README w sekcji „Limit plików w bazie”.
 
 Alternatywnie można wykonać import za pomocą terminala klienta MySQL:
 
@@ -415,6 +442,7 @@ Po poprawnym uruchomieniu w oknie terminala pojawi się komunikat potwierdzając
 Jeśli Windows blokuje `asm.exe`, skorzystaj z [instrukcji diagnostyki w README](README.md#windows-blokuje-asmexe).
 
 Terminal, w którym uruchomiono backend, musi pozostać otwarty podczas korzystania z aplikacji.
+Alternatywnie na Windows można najpierw zbudować plik `server.exe` (`go build -o .\server.exe ./cmd/server`), a potem uruchomić go poleceniem `.\server.exe`. Pozwala to odróżnić błąd kompilacji od blokady uruchomienia przez Windows. Poprawność połączenia z bazą sprawdza polecenie `Invoke-RestMethod http://127.0.0.1:8080/api/health` (pole `ok` powinno mieć wartość `True`). Instrukcje dla zablokowanych plików `asm.exe` i `server.exe` są w README.
 
 W systemach macOS/Linux odpowiednikiem konfiguracji zmiennych środowiskowych jest:
 
@@ -603,3 +631,12 @@ Po uruchomieniu MySQL/MariaDB, backendu oraz frontendu należy wykonać podstawo
 
 8. Otworzyć menu aplikacji na urządzeniu mobilnym.
 9. Sprawdzić zachowanie aplikacji po wejściu na nieistniejący adres.
+10. Zarejestrować konto pod `/rejestracja` i sprawdzić, że nie da się zalogować przed akceptacją.
+11. Zaakceptować konto w `/admin/uzytkownicy` i zalogować się.
+12. Złożyć wniosek z załącznikiem i sprawdzić jego status pod `/wnioski`; zmienić status w `/admin/wnioski`.
+13. Wysłać wiadomość przez `/kontakt` i oznaczyć ją jako obsłużoną w `/admin/wiadomosci`.
+14. Dodać i opublikować przetarg w `/admin/ogloszenia`, sprawdzić go na `/przetargi` i w `/kalendarz`.
+15. Dodać i opublikować inwestycję w `/admin/inwestycje`, sprawdzić ją na `/inwestycje`.
+16. Wysłać wiadomość na `/czat` z dwóch kont i ukryć jedną w `/admin/czat`.
+
+Testy Playwright opisano w README w sekcji „Weryfikacja modułu wydarzeń”. Wyniki testów jednostkowych, integracyjnych, funkcjonalnych i wydajnościowych są w `docs/WYNIKI.md`.
