@@ -891,239 +891,218 @@ Opis dotyczy mechanizmów obecnych w kodzie, nie potwierdza odporności na wszys
 
 ## 6. Instalacja i uruchamianie
 
-Poniższa instrukcja dotyczy **systemu Windows i pobrania gotowego archiwum ZIP**, bez klonowania repozytorium i bez używania Git. Oddzielnie opisano uruchomienie obecnej strony oraz wymagania do działania logowania.
+Instrukcja opisuje przygotowanie i uruchomienie lokalnego środowiska aplikacji Mirmiłowo w systemie Windows z wykorzystaniem PowerShell. Aplikacja składa się z bazy MySQL/MariaDB, backendu Go i frontendu Next.js. Podczas korzystania z portalu wszystkie trzy komponenty muszą pozostać uruchomione.
 
-### 6.1. Wymagania systemowe
+### 6.1. Wymagania systemowe i przygotowanie projektu
 
-Przed rozpoczęciem instalacji należy przygotować następujące oprogramowanie:
+Przed rozpoczęciem instalacji należy przygotować:
 
-1. **Go 1.26 lub nowszy** – środowisko wymagane do uruchomienia backendu aplikacji. Instalator dostępny jest na stronie https://go.dev/dl/.
-2. **Node.js 20.9 lub nowszy** – wymagany do uruchomienia frontendu. Zalecana jest aktualna wersja LTS. Instalator dostępny jest na stronie https://nodejs.org/.
-3. **MySQL 8 lub MariaDB** – system zarządzania bazą danych wykorzystywaną przez aplikację.
-4. **XAMPP** – może zostać wykorzystany do uruchomienia MySQL/MariaDB oraz phpMyAdmin.
-5. **Przeglądarka internetowa** – np. Google Chrome, Mozilla Firefox lub Microsoft Edge.
-6. **Program do rozpakowywania plików ZIP** – w systemie Windows można skorzystać z wbudowanej funkcji „Wyodrębnij wszystkie”.
+- **Go 1.26.0 lub nowszy** – kompilacja i uruchomienie backendu ([instalator](https://go.dev/dl/));
+- **Node.js 20.9.0 lub nowszy wraz z npm** – instalacja zależności i uruchomienie frontendu ([instalator](https://nodejs.org/)); zalecana wersja LTS;
+- **MySQL 8 lub MariaDB** – baza danych, np. z pakietu XAMPP;
+- **Windows PowerShell** i przeglądarkę internetową;
+- dostęp do Internetu podczas pierwszego pobierania zależności;
+- opcjonalnie Git, jeżeli projekt pobierany jest przez klonowanie repozytorium.
 
-Do uruchomienia aplikacji nie jest wymagany Git, GitHub Desktop ani Composer.
+Projekt można pobrać z GitHuba jako archiwum ZIP (Code → Download ZIP) i rozpakować do wybranego folderu albo, po zainstalowaniu Git, sklonować repozytorium z adresu HTTPS dostępnego w jego zakładce Code:
+
+```powershell
+git clone (Read-Host 'Adres HTTPS repozytorium') spoldzielnia_mieszkaniowa
+cd spoldzielnia_mieszkaniowa
+```
+
+W przypadku ZIP-a należy otworzyć rozpakowany katalog zawierający `backend`, `frontend`, `database` i `README.md`. Nie trzeba umieszczać projektu w `htdocs`. Apache, PHP i Composer nie obsługują aplikacji Go/Next.js; Apache może służyć wyłącznie do otwarcia phpMyAdmin.
+
+Dostępność narzędzi sprawdza się w PowerShell:
+
+```powershell
+go version
+node --version
+npm.cmd --version
+```
+
+Jeżeli polecenia nie są rozpoznawane, należy sprawdzić instalację narzędzi i ustawienie `PATH`, następnie otworzyć nowe okno PowerShell.
+
+Do instalacji należy przygotować trzy oddzielne okna lub karty PowerShell, początkowo otwarte w katalogu głównym projektu:
+
+| Terminal | Katalog po przejściu | Przeznaczenie |
+| --- | --- | --- |
+| 1 | `backend` | Kompilacja i uruchomienie backendu. |
+| 2 | `backend` | Utworzenie kont, kontrola API i testy Go. |
+| 3 | `frontend` | Instalacja zależności i uruchomienie Next.js. |
 
 ### 6.2. Przygotowanie bazy danych
 
-Aplikacja wykorzystuje bazę danych MySQL/MariaDB o nazwie `mirmilowo`.
+W przypadku XAMPP uruchomić usługę MySQL/MariaDB oraz Apache, jeżeli wykorzystywane jest phpMyAdmin.
 
-W przypadku korzystania z XAMPP należy wykonać następujące czynności:
+1. Otworzyć `http://localhost/phpmyadmin`.
+2. Utworzyć pustą bazę `mirmilowo` z porównywaniem `utf8mb4_unicode_ci`.
+3. Wybrać tę bazę w lewym panelu i w zakładce **Import** zaimportować `database/schema.sql`.
+4. Na potrzeby demonstracji zaimportować do tej samej bazy `database/seed.sql`.
 
-1. Uruchomić XAMPP Control Panel.
-2. Włączyć usługi MySQL oraz Apache.
-3. Otworzyć przeglądarkę internetową i przejść pod adres:
+Alternatywnie można uruchomić klienta MySQL/MariaDB w PowerShell. Dla typowej instalacji XAMPP polecenie ma postać:
 
-   `http://localhost/phpmyadmin`
+```powershell
+& 'C:\xampp\mysql\bin\mysql.exe' --default-character-set=utf8mb4 -u root -p
+```
 
-4. Utworzyć bazę `mirmilowo` z porównywaniem `utf8mb4_unicode_ci`.
-5. Wybrać bazę `mirmilowo` w lewym panelu. W zakładce **Import** wskazać plik `database/schema.sql` z katalogu projektu.
-6. Wykonać import pliku.
-
-Plik `schema.sql` tworzy w wybranej bazie między innymi tabele `users` dla kont,
-`sessions` dla sesji oraz `cultural_events` dla wydarzeń kulturalnych.
-Schemat tworzy również tabele `announcements`, `announcement_documents`, `investments`, `contact_messages`, `resident_requests`, `request_status_history`, `request_attachments`, `cooperative_structure`, `cooperative_history`, `content_documents` i `chat_messages`.
-
-Migracje mają numery 001–007 oraz 010–014 (numerów 008 i 009 nie ma). Przy imporcie migracji z terminala użyj kodowania `--default-character-set=utf8mb4`, inaczej polskie znaki w dokumentach mogą się zepsuć.
-
-Aby baza przyjmowała pliki (dokumenty do 10 MiB, załączniki do 5 MiB), ustaw w `my.ini` (XAMPP: `C:\xampp\mysql\bin\my.ini`, sekcja `[mysqld]`) wartość `max_allowed_packet=16M` i zrestartuj MySQL. Szczegóły są w README w sekcji „Limit plików w bazie”.
-
-Alternatywnie można wykonać import za pomocą terminala klienta MySQL:
+W razie potrzeby należy dostosować ścieżkę i nazwę użytkownika, a na monit o hasło podać własne hasło bazy (w lokalnej instalacji bez hasła nacisnąć Enter). W konsoli SQL wykonać poniższe polecenia. Ścieżki należy zastąpić pełnymi, rzeczywistymi ścieżkami do plików w rozpakowanym projekcie:
 
 ```sql
 CREATE DATABASE IF NOT EXISTS mirmilowo CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE mirmilowo;
-SOURCE /pelna/sciezka/do/mirmilowo/database/schema.sql;
+SOURCE C:/sciezka/do/projektu/database/schema.sql;
+SOURCE C:/sciezka/do/projektu/database/seed.sql;
 ```
 
-Po zaimportowaniu struktury można wczytać plik `database/seed.sql` do tej samej bazy, aby dodać przykładowe wydarzenia i ogłoszenia.
+Przy imporcie klientem konsolowym należy używać kodowania `--default-character-set=utf8mb4`. Plik `schema.sql` tworzy 14 tabel, a `seed.sql` dodaje fikcyjne dane, w tym 4 wydarzenia, 2 ogłoszenia, 5 dokumentów, strukturę i historię spółdzielni. Nie tworzy kont użytkowników i nie zawiera wspólnych haseł.
 
-W przypadku aktualizacji istniejącej bazy z wcześniejszej wersji należy wybrać ją i wykonać brakujące migracje z `database/migrations/` w kolejności numeracji.
+#### 6.2.1. Limit rozmiaru przesyłanych plików
 
-Plik `seed.sql` nie tworzy kont użytkowników. Konta administratora i mieszkańca zostaną utworzone w kolejnym etapie instalacji.
+W konfiguracji MySQL/MariaDB (w typowej instalacji XAMPP `C:\xampp\mysql\bin\my.ini`), w sekcji `[mysqld]`, należy ustawić wartość `max_allowed_packet=16M` lub pozostawić wyższą. Po zapisaniu konfiguracji zrestartować usługę MySQL/MariaDB. Z poziomu phpMyAdmin lub klienta SQL wykonać:
 
-Ponowny import schematu nie usuwa istniejących danych. Należy jednak pamiętać, że instrukcje `IF NOT EXISTS` nie aktualizują struktury już istniejących tabel. W przypadku przyszłych zmian struktury bazy należy przygotowywać osobne migracje SQL.
+```sql
+SHOW TABLES;
+SHOW VARIABLES LIKE 'max_allowed_packet';
+```
 
-### 6.3. Konfiguracja i uruchomienie backendu
+Oczekiwany rezultat: 14 tabel oraz `max_allowed_packet` co najmniej 16777216 bajtów (16 MiB). Ustawienie jest istotne dla dokumentów do 10 MiB i załączników wniosków do 5 MiB na plik. Testy na domyślnym XAMPP z limitem 1 MiB wykazały odrzucanie większych załączników; po ustawieniu 16 MiB cały zestaw 78 przypadków API wniosków został zaliczony.
 
-Backend aplikacji został napisany w języku Go i odpowiada za obsługę komunikacji z bazą danych, logowania, sesji użytkowników oraz funkcjonalności dostępnych przez API.
+#### 6.2.2. Nowa baza, migracje i dane testowe
 
-> **Ważna uwaga dotycząca pakietu XAMPP i serwera Apache:**
-> Projekt nie jest aplikacją PHP serwowaną przez serwer Apache. Nawet jeśli archiwum projektu zostało rozpakowane do katalogu `C:\xampp\htdocs\`, próba otwarcia adresu `http://localhost/spoldzielnia_mieszkaniowa/` w przeglądarce wyświetli jedynie surową listę plików i katalogów (`Index of /spoldzielnia_mieszkaniowa`). Z pakietu XAMPP aplikacja wymaga do działania wyłącznie uruchomionej usługi **MySQL/MariaDB** (serwer Apache służy jedynie do obsługi narzędzia `phpMyAdmin` podczas importu bazy danych w kroku 6.2).
+Dla nowej bazy wystarcza `schema.sql` i opcjonalnie `seed.sql`. Nie należy ponownie uruchamiać wszystkich migracji na bazie utworzonej z aktualnego schematu. Przy aktualizacji istniejącej bazy wykonać kopię zapasową, a następnie zastosować wyłącznie brakujące migracje z `database/migrations/` w kolejności numeracji. Migracje mają numery 001–007 i 010–014; w testach stwierdzono, że migracje 011 i 013 nie są idempotentne. Ponowny import `schema.sql` nie aktualizuje istniejących tabel.
 
-W celu uruchomienia backendu należy:
+Na potrzeby testów i demonstracji zaleca się utworzenie oddzielnej pustej bazy, np. `mirmilowo_demo` albo `mirmilowo_qa`. Należy wówczas wskazać tę samą nazwę w zmiennej `DB_NAME` we wszystkich terminalach używanych do obsługi backendu i kont. Nie należy przeprowadzać pokazów ani testów modyfikujących dane na rzeczywistej bazie użytkowników.
 
-1. Otworzyć folder główny projektu.
-2. Uruchomić PowerShell.
-3. Przejść do katalogu `backend`:
+### 6.3. Konfiguracja zmiennych i uruchomienie backendu
+
+Backend odczytuje zmienne środowiskowe procesu. Plik `backend/.env.example` pełni funkcję przykładu konfiguracji, a Go nie wczytuje automatycznie pliku `.env`.
+
+| Zmienna | Domyślna wartość | Zastosowanie |
+| --- | --- | --- |
+| `DB_ADDR` | `127.0.0.1:3306` | Adres i port MySQL/MariaDB. |
+| `DB_NAME` | `mirmilowo` | Nazwa bazy danych. |
+| `DB_USER` | `root` | Użytkownik bazy danych. |
+| `DB_PASSWORD` | Pusta wartość | Hasło użytkownika bazy danych. |
+| `HTTP_ADDR` | `127.0.0.1:8080` | Adres nasłuchiwania backendu Go. |
+| `APP_ORIGIN` | `http://localhost:3000` | Dozwolony origin frontendu, używany m.in. podczas kontroli żądań zmieniających dane. |
+| `COOKIE_SECURE` | `false` dla lokalnego HTTP | Przy HTTPS atrybut Secure ciasteczka włącza się automatycznie; wartość `true` może go dodatkowo wymusić. |
+| `API_INTERNAL_URL` | `http://127.0.0.1:8080` | Zmienna frontendu Next.js wskazująca adres backendu do przekazywania żądań `/api`. |
+
+W terminalu 1, otwartym w głównym katalogu projektu, wykonać:
 
 ```powershell
 cd backend
-```
-
-4. Ustawić zmienne środowiskowe odpowiedzialne za połączenie z bazą danych:
-
-```powershell
 $env:DB_ADDR = "127.0.0.1:3306"
 $env:DB_NAME = "mirmilowo"
 $env:DB_USER = "root"
 $env:DB_PASSWORD = ""
+$env:HTTP_ADDR = "127.0.0.1:8080"
 $env:APP_ORIGIN = "http://localhost:3000"
+$env:COOKIE_SECURE = "false"
 ```
 
-Powyższe wartości odpowiadają typowej lokalnej konfiguracji XAMPP. Jeżeli konto `root` posiada hasło lub serwer MySQL/MariaDB działa na innym porcie, należy odpowiednio zmienić wartości zmiennych.
-
-Dostępne ustawienia opisuje plik `backend/.env.example`. Backend odczytuje zmienne ze środowiska procesu i nie wczytuje automatycznie pliku `.env`.
-
-5. Pobrać wymagane zależności:
+Konfiguracja odpowiada lokalnej instalacji XAMPP z kontem `root` bez hasła. Nie należy stosować takiej konfiguracji przy publicznym wdrożeniu. Jeżeli baza wymaga hasła, można podać je niewidocznie w PowerShell przed uruchomieniem programu:
 
 ```powershell
-go mod download
+$env:DB_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host 'Haslo bazy danych' -AsSecureString)).Password
 ```
 
-6. Uruchomić serwer backendowy:
+Jeżeli baza działa pod innym adresem lub na innym koncie, należy odpowiednio zmienić zmienne `DB_*`. Zmienne ustawione przez `$env:` obowiązują w danym procesie PowerShell i uruchamianych przez niego procesach potomnych. Niezależnie otwarty terminal wymaga ich ponownego ustawienia. Hasła nie powinny być zapisywane w kodzie, repozytorium ani raportach.
+
+Skompilować i uruchomić serwer:
 
 ```powershell
-go run ./cmd/server
+go build -o .\server.exe ./cmd/server
+if ($LASTEXITCODE -eq 0) { .\server.exe }
 ```
 
-Po poprawnym uruchomieniu w oknie terminala pojawi się komunikat potwierdzający start serwera API:
+Pierwsza kompilacja pobiera brakujące zależności Go zgodnie z konfiguracją modułu. Po poprawnym uruchomieniu pojawi się komunikat zawierający:
 
-`RRRR/MM/DD GG:MM:SS Mirmiłowo API: 127.0.0.1:8080; frontend: http://localhost:3000`
-
-Jeśli Windows blokuje `asm.exe`, skorzystaj z [instrukcji diagnostyki w README](README.md#windows-blokuje-asmexe).
-
-Terminal, w którym uruchomiono backend, musi pozostać otwarty podczas korzystania z aplikacji.
-Alternatywnie na Windows można najpierw zbudować plik `server.exe` (`go build -o .\server.exe ./cmd/server`), a potem uruchomić go poleceniem `.\server.exe`. Pozwala to odróżnić błąd kompilacji od blokady uruchomienia przez Windows. Poprawność połączenia z bazą sprawdza polecenie `Invoke-RestMethod http://127.0.0.1:8080/api/health` (pole `ok` powinno mieć wartość `True`). Instrukcje dla zablokowanych plików `asm.exe` i `server.exe` są w README.
-
-W systemach macOS/Linux odpowiednikiem konfiguracji zmiennych środowiskowych jest:
-
-```bash
-export DB_ADDR=127.0.0.1:3306 DB_NAME=mirmilowo DB_USER=root DB_PASSWORD=''
-export APP_ORIGIN=http://localhost:3000
-go mod download
-go run ./cmd/server
+```text
+Mirmiłowo API: 127.0.0.1:8080; frontend: http://localhost:3000
 ```
+
+Terminal 1 musi pozostać otwarty. W terminalu 2 sprawdzić połączenie backendu z bazą:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8080/api/health
+```
+
+Oczekiwany wynik: pole `ok` ma wartość `True`. W przypadku zmiany kodu zatrzymać backend kombinacją `Ctrl+C`, ponownie wykonać kompilację i uruchomić serwer. Przy zmianie zmiennych środowiskowych należy ponownie uruchomić proces z nową konfiguracją.
 
 ### 6.4. Tworzenie kont użytkowników
 
-Po uruchomieniu backendu należy utworzyć konta użytkowników, które umożliwią logowanie do aplikacji.
-
-Projekt udostępnia narzędzie konsolowe `create-user`, pozwalające tworzyć konta z odpowiednimi rolami.
-
-W tym celu należy:
-
-1. Otworzyć drugi terminal PowerShell. Nie należy zamykać pierwszego terminala, w którym działa backend.
-2. Przejść do katalogu `backend`.
-3. Ustawić ponownie te same zmienne środowiskowe połączenia z bazą danych, które zostały wykorzystane podczas uruchamiania backendu:
+W terminalu 2 przejść do katalogu `backend` i ponownie ustawić takie same zmienne połączenia z bazą jak w terminalu 1:
 
 ```powershell
+cd backend
 $env:DB_ADDR = "127.0.0.1:3306"
 $env:DB_NAME = "mirmilowo"
 $env:DB_USER = "root"
 $env:DB_PASSWORD = ""
-$env:APP_ORIGIN = "http://localhost:3000"
 ```
 
-Zmienne środowiskowe PowerShell obowiązują wyłącznie w terminalu, w którym zostały ustawione.
+Jeżeli baza wymaga hasła, wprowadzić je tak jak w punkcie 6.3. W przypadku oddzielnej bazy demonstracyjnej użyć jej nazwy zamiast `mirmilowo`.
 
-4. Utworzyć konto administratora:
+Skompilować narzędzie `create-user` i utworzyć konta potrzebne do demonstracji:
 
 ```powershell
-go run ./cmd/create-user -email admin@example.test -role admin
+go build -o .\create-user.exe ./cmd/create-user
+if ($LASTEXITCODE -eq 0) {
+    .\create-user.exe -email admin@example.test -role admin
+    .\create-user.exe -email mieszkaniec@example.test -role mieszkaniec
+}
 ```
 
-5. Utworzyć konto mieszkańca:
+Każde polecenie osobno poprosi o hasło, które należy wpisać w interaktywnym terminalu. Hasło nie jest widoczne podczas wpisywania i musi zawierać od 12 do 72 bajtów (znaki wielobajtowe mogą zajmować więcej niż jeden bajt). W bazie przechowywany jest hash bcrypt z kosztem 12, a nie hasło jawne.
+
+Podane adresy e-mail są fikcyjne. Należy ustalić własne, różne hasła dla kont. Konta tworzone narzędziem `create-user` są od razu aktywne. Powtórzenie polecenia dla istniejącego adresu zwraca błąd zamiast nadpisania jego hasła lub roli.
+
+Jeżeli planowane są pełne testy automatyczne, należy utworzyć także drugiego aktywnego mieszkańca, potrzebnego do sprawdzenia izolacji wniosków i załączników:
 
 ```powershell
-go run ./cmd/create-user -email mieszkaniec@example.test -role mieszkaniec
+.\create-user.exe -email drugi.mieszkaniec@example.test -role mieszkaniec
 ```
 
-Każde polecenie poprosi o podanie hasła, które nie będzie widoczne podczas wpisywania.
-
-Hasło powinno mieć długość od 12 do 72 bajtów. Polskie znaki mogą zajmować więcej niż jeden bajt.
-
-W bazie danych przechowywany jest wyłącznie skrót hasła wygenerowany przy użyciu algorytmu bcrypt.
-
-Ponowne wykonanie polecenia dla tego samego adresu e-mail spowoduje wyświetlenie błędu zamiast nadpisania istniejącego konta.
-
-Podane adresy e-mail są przykładowe i mogą zostać zastąpione własnymi danymi.
+Mieszkaniec może również zarejestrować się samodzielnie przez `/rejestracja`. Tak utworzone konto pozostaje oczekujące do czasu akceptacji przez administratora w `/admin/uzytkownicy`.
 
 ### 6.5. Uruchomienie frontendu Next.js
 
-Frontend został przygotowany z wykorzystaniem Next.js, React oraz TypeScript. Odpowiada za wyświetlanie interfejsu użytkownika i komunikację z backendem.
-
-W celu uruchomienia frontendu należy:
-
-1. Otworzyć **nowe, osobne okno PowerShell** (pierwsze okno terminala z uruchomionym w kroku 6.3 backendem Go musi pozostać otwarte).
-2. Przejść do głównego katalogu projektu, a następnie do folderu `frontend`:
+W terminalu 3, otwartym w katalogu głównym projektu, wykonać:
 
 ```powershell
 cd frontend
-```
-
-3. Zainstalować wymagane zależności:
-
-```powershell
-npm ci
-```
-
-albo
-
-```powershell
-npm install
-```
-
-> [!NOTE]
-> **Uwaga dotycząca instalacji pakietów (`npm ci` a `npm install`):**
-> Polecenie `npm ci` (*Clean Install*) jest zalecane przy odtwarzaniu środowiska, ponieważ instaluje dokładnie te wersje bibliotek, które zostały zamrożone w pliku `package-lock.json`, nie modyfikując go i usuwając wcześniej ewentualny folder `node_modules`. Alternatywnie podczas lokalnej pracy można użyć polecenia `npm install`.
->
-> Po zakończeniu pobierania paczek w konsoli pojawi się podsumowanie (np. `added 32 packages...` oraz `found 0 vulnerabilities`). Pojawiające się komunikaty informacyjne, takie jak `packages are looking for funding` lub `npm notice New major version of npm available!`, mają charakter wyłącznie informacyjny i można je bezpiecznie zignorować.
-
-4. Uruchomić aplikację w trybie deweloperskim:
-
-```powershell
-npm run dev
-```
-
-W przypadku problemów z wykonywaniem skryptu `npm.ps1` w PowerShell (błąd polityki wykonywania skryptów `ExecutionPolicy`) można wykorzystać alternatywne polecenia:
-
-```powershell
 npm.cmd ci
 npm.cmd run dev
 ```
 
-Okno PowerShell z działającym procesem npm run dev również musi pozostać otwarte podczas korzystania z aplikacji.
+`npm ci` instaluje zależności zgodnie z `package-lock.json`. `npm run dev` uruchamia frontend w trybie deweloperskim. Na Windows można używać `npm` lub `npm.cmd`; druga forma pozwala uniknąć problemu z blokowaniem skryptu `npm.ps1` w PowerShell.
 
-Po poprawnym uruchomieniu frontendu należy otworzyć przeglądarkę i wpisać adres:
+Po poprawnym uruchomieniu otworzyć `http://localhost:3000`. Formularz logowania znajduje się pod `http://localhost:3000/login`. Terminale 1 i 3 oraz baza danych muszą pozostać uruchomione. Terminal 2 można wykorzystać do diagnostyki.
 
-`http://localhost:3000`
+| Komponent | Domyślny adres |
+| --- | --- |
+| Frontend Next.js | `http://localhost:3000` |
+| Backend Go | `http://127.0.0.1:8080` |
+| MySQL/MariaDB | `127.0.0.1:3306` |
+| phpMyAdmin (opcjonalnie) | `http://localhost/phpmyadmin` |
 
-Formularz logowania znajduje się pod adresem:
+Przeglądarka wysyła żądania do `/api` na adres frontendu, a Next.js przekazuje je do backendu Go, który komunikuje się z bazą danych. Nie należy otwierać aplikacji jako plików HTML ani przez adres katalogu Apache.
 
-`http://localhost:3000/login`
+Origin obejmuje protokół, host i port. `localhost` oraz `127.0.0.1` są różnymi originami, dlatego `APP_ORIGIN` musi dokładnie odpowiadać adresowi używanemu w przeglądarce (bez końcowego ukośnika). Jeśli port 3000 jest zajęty, należy go zwolnić albo wybrać inny port frontendu (np. `npm.cmd run dev -- --port 3001`, a w trybie produkcyjnym `npm.cmd start -- --port 3001`) i odpowiednio zmienić `APP_ORIGIN` na `http://localhost:3001`, po czym ponownie uruchomić backend. W przypadku testów zmienić również `E2E_BASE_URL`.
 
-Podczas korzystania z aplikacji backend Go oraz serwer MySQL/MariaDB muszą pozostawać uruchomione.
+Przy ustawieniach domyślnych frontend nie wymaga pliku `.env.local`. Jeżeli zmieniono adres backendu, w katalogu `frontend` skopiować przykładową konfigurację (tylko jeśli plik `.env.local` jeszcze nie istnieje):
 
-Domyślna konfiguracja działa bez konieczności tworzenia pliku `.env.local`.
+```powershell
+Copy-Item .env.example .env.local
+```
 
-W przypadku zmiany adresu backendu należy skopiować plik `frontend/.env.example` do `frontend/.env.local` i ustawić odpowiednią wartość `API_INTERNAL_URL`.
+W `.env.local` ustawić `API_INTERNAL_URL` na rzeczywisty adres backendu, np. `http://127.0.0.1:8081` dla backendu nasłuchującego na porcie 8081. Zmiana adresu wymaga ponownego uruchomienia Next.js, a w trybie produkcyjnym także ponownego wykonania buildu.
 
-Po zmianie konfiguracji należy ponownie uruchomić Next.js. W przypadku wersji produkcyjnej wymagane jest ponowne wykonanie kompilacji.
+### 6.6. Testowanie i uruchomienie wersji produkcyjnej
 
-Należy używać dokładnie tego samego hosta, który został ustawiony w zmiennej `APP_ORIGIN`. Adresy `localhost` i `127.0.0.1` są traktowane jako różne originy.
-
-Jeżeli Next.js zaproponuje uruchomienie aplikacji na porcie 3001 z powodu zajętego portu 3000, należy zwolnić port 3000 albo odpowiednio zmienić wartość `APP_ORIGIN` w backendzie i ponownie go uruchomić.
-
-### 6.6. Testowanie i kompilacja aplikacji
-
-Po uruchomieniu wszystkich elementów systemu można sprawdzić poprawność działania backendu i frontendu.
-
-**Testowanie backendu**
-
-W katalogu `backend` należy wykonać następujące polecenia:
+W katalogu `backend`, w osobnym terminalu, można uruchomić:
 
 ```powershell
 go test ./...
@@ -1131,69 +1110,115 @@ go vet ./...
 go build ./cmd/server ./cmd/create-user
 ```
 
-Poszczególne polecenia odpowiadają za:
+Polecenia wykonują testy Go, analizę kodu i sprawdzenie kompilacji obu programów. Testy z atrapą SQL nie zastępują próby z działającą bazą.
 
-- `go test ./...` – uruchomienie testów jednostkowych backendu;
-- `go vet ./...` – sprawdzenie potencjalnych błędów i nieprawidłowości w kodzie;
-- `go build ./cmd/server ./cmd/create-user` – kompilację programów backendowych.
-
-Testy Go wykorzystują atrapę SQL i nie wymagają uruchomionej bazy danych.
-
-Sprawdzają między innymi:
-
-- proces logowania;
-- rotację i usuwanie sesji;
-- obsługę nieprawidłowych haseł;
-- kontrolę origin i zabezpieczenia CSRF;
-- kontrolę ról użytkowników;
-- obsługę awarii SQL.
-
-**Testowanie i kompilacja frontendu**
-
-W katalogu `frontend` należy wykonać:
+Aby uruchomić lokalną wersję produkcyjną, zatrzymać tryb deweloperski w terminalu 3 (`Ctrl+C`). Przy zainstalowanych zależnościach (`npm.cmd ci`) w katalogu `frontend` wykonać kolejno:
 
 ```powershell
-npm run typecheck
-npm run build
+npm.cmd run build
+if ($LASTEXITCODE -eq 0) {
+    npm.cmd run typecheck
+    if ($LASTEXITCODE -eq 0) { npm.cmd start }
+}
 ```
 
-Polecenie `npm run typecheck` sprawdza poprawność typów TypeScript, natomiast `npm run build` przygotowuje produkcyjną wersję aplikacji.
+`npm run build` przygotowuje zoptymalizowany build aplikacji w `.next`, a `npm start` uruchamia wcześniej skompilowaną wersję. Oddzielne sprawdzenie typów wykonywane jest po buildzie, który generuje również pliki typów Next.js. W przypadku błędu nie należy uruchamiać nieudanej kompilacji. Backend nadal działa z wcześniej skompilowanego pliku `server.exe`. Tryby `dev` i `start` nie powinny działać jednocześnie na tym samym porcie.
 
-Uruchomienie wcześniej zbudowanej wersji produkcyjnej odbywa się za pomocą polecenia:
+Po uruchomieniu sprawdzić oba adresy w osobnym terminalu:
 
 ```powershell
-npm start
+Invoke-RestMethod http://127.0.0.1:8080/api/health
+Invoke-RestMethod http://localhost:3000/api/health
 ```
 
-Polecenia `npm start` nie należy uruchamiać równocześnie z `npm run dev` na tym samym porcie.
+W obu przypadkach oczekiwany wynik to `ok = True`. Drugi adres potwierdza również działanie przekazywania żądań przez proxy Next.js.
 
-**Testowanie ręczne z wykorzystaniem rzeczywistej bazy danych**
+Tryb produkcyjny opisany w instrukcji oznacza lokalne uruchomienie produkcyjnego buildu aplikacji, nie publiczne wdrożenie. Publiczne udostępnienie wymaga odrębnej konfiguracji HTTPS, infrastruktury i odpowiednio ograniczonego konta bazy danych.
 
-Po uruchomieniu MySQL/MariaDB, backendu oraz frontendu należy wykonać podstawowe testy:
+### 6.7. Weryfikacja działania aplikacji
 
-1. Zalogować się na utworzone konto administratora.
-2. Zalogować się na utworzone konto mieszkańca.
-3. Sprawdzić komunikat pojawiający się po podaniu nieprawidłowego hasła.
-4. Odświeżyć stronę po zalogowaniu i sprawdzić, czy sesja nadal jest aktywna.
-5. Zrestartować backend i ponownie odświeżyć stronę.
-6. Wylogować użytkownika.
-7. Sprawdzić, czy endpoint `/api/auth/me` zwraca odpowiedź:
+#### 6.7.1. Weryfikacja ręczna
 
-```json
-{"user":null}
+Po uruchomieniu komponentów należy:
+
+1. Otworzyć stronę główną i sprawdzić menu, przykładowe wydarzenia oraz dokumenty.
+2. Zalogować się na konto administratora i mieszkańca, używając niezależnych sesji przeglądarki.
+3. Sprawdzić komunikat po wpisaniu błędnego hasła oraz brak dostępu mieszkańca do panelu administratora.
+4. Odświeżyć stronę i sprawdzić zachowanie ważnej sesji po restarcie backendu.
+5. Wylogować użytkownika i otworzyć w tej samej sesji przeglądarki `http://localhost:3000/api/auth/me`; oczekiwana odpowiedź: `{"user":null}`.
+6. Sprawdzić menu na urządzeniu mobilnym oraz widok dla nieistniejącego adresu.
+7. Wykonać [scenariusz demonstracji](docs/SCENARIUSZ_DEMONSTRACJI.md), obejmujący najważniejsze funkcje gościa, mieszkańca i administratora.
+
+#### 6.7.2. Automatyczne testy przeglądarkowe (Playwright)
+
+Testy należy wykonywać na osobnej bazie, przy działającym backendzie i produkcyjnym frontendzie. Zestaw testowy modyfikuje dane. W nowym oknie PowerShell, w katalogu `frontend`, zainstalować Chromium:
+
+```powershell
+npx.cmd playwright install chromium
 ```
 
-8. Otworzyć menu aplikacji na urządzeniu mobilnym.
-9. Sprawdzić zachowanie aplikacji po wejściu na nieistniejący adres.
-10. Zarejestrować konto pod `/rejestracja` i sprawdzić, że nie da się zalogować przed akceptacją.
-11. Zaakceptować konto w `/admin/uzytkownicy` i zalogować się.
-12. Złożyć wniosek z załącznikiem i sprawdzić jego status pod `/wnioski`; zmienić status w `/admin/wnioski`.
-13. Wysłać wiadomość przez `/kontakt` i oznaczyć ją jako obsłużoną w `/admin/wiadomosci`.
-14. Dodać i opublikować przetarg w `/admin/ogloszenia`, sprawdzić go na `/przetargi` i w `/kalendarz`.
-15. Dodać i opublikować inwestycję w `/admin/inwestycje`, sprawdzić ją na `/inwestycje`.
-16. Wysłać wiadomość na `/czat` z dwóch kont i ukryć jedną w `/admin/czat`.
+Następnie ustawić dane wcześniej utworzonych kont i uruchomić testy. Hasła należy wpisać w pojawiających się monitach, nie w treści poleceń:
 
-Testy Playwright opisano w README w sekcji „Weryfikacja modułu wydarzeń”. Wyniki testów jednostkowych, integracyjnych, funkcjonalnych i wydajnościowych są w `docs/WYNIKI.md`.
+```powershell
+$env:E2E_BASE_URL = "http://localhost:3000"
+$env:E2E_ADMIN_EMAIL = "admin@example.test"
+$env:E2E_ADMIN_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host 'Haslo administratora' -AsSecureString)).Password
+$env:E2E_RESIDENT_EMAIL = "mieszkaniec@example.test"
+$env:E2E_RESIDENT_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host 'Haslo mieszkanca' -AsSecureString)).Password
+$env:E2E_OTHER_RESIDENT_EMAIL = "drugi.mieszkaniec@example.test"
+$env:E2E_OTHER_RESIDENT_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host 'Haslo drugiego mieszkanca' -AsSecureString)).Password
+npm.cmd run test:e2e
+```
+
+Drugi mieszkaniec musi być odrębnym, aktywnym kontem. Bez `E2E_OTHER_RESIDENT_EMAIL` i `E2E_OTHER_RESIDENT_PASSWORD` test dostępu do cudzych wniosków z `frontend/tests/requests.spec.ts` zostanie pominięty. Opcjonalnie można wskazać własny plik wykonywalny Chromium/Chrome w zmiennej `E2E_CHROMIUM_PATH` zamiast pobierania Chromium. Po zakończeniu testów zamknąć okno PowerShell z danymi testowymi lub usunąć zmienne zawierające hasła. Nie zapisywać ich w plikach repozytorium.
+
+Szczegółowe wyniki badań znajdują się w rozdziale 7.
+
+#### 6.7.3. Najczęstsze problemy podczas uruchomienia
+
+| Problem | Sposób postępowania |
+| --- | --- |
+| Brak połączenia backendu z bazą | Sprawdzić działanie MySQL/MariaDB, `DB_ADDR`, `DB_NAME`, dane konta i import schematu. |
+| Błąd logowania lub odrzucenie żądania z powodu Origin | Sprawdzić rzeczywisty adres przeglądarki, port i `APP_ORIGIN`; sprawdzić status konta i użycie lokalnie `COOKIE_SECURE=false`. |
+| Frontend nie może skontaktować się z API | Sprawdzić bezpośrednio `/api/health` backendu, a następnie `/api/health` przez Next.js; zweryfikować `API_INTERNAL_URL`. |
+| Problem z większymi plikami | Sprawdzić `max_allowed_packet` w MySQL/MariaDB oraz limity aplikacji. |
+| Zablokowany `npm.ps1` | Użyć odpowiednika `npm.cmd` lub `npx.cmd`. |
+| Windows blokuje `asm.exe`, `server.exe` lub `create-user.exe` | Skorzystać z części diagnostycznej [README](README.md#windows-blokuje-asmexe); nie obchodzić zasad bezpieczeństwa komputera. |
+
+### 6.8. Scenariusz demonstracji i potwierdzenie odtwarzalności instalacji
+
+#### 6.8.1. Demonstracja aplikacji
+
+Pokaz wykorzystuje fikcyjne dane z `database/seed.sql` oraz dane wprowadzone w trakcie demonstracji. Konta są tworzone lokalnie, z indywidualnie wybranymi hasłami. Demonstrację prowadzi się w trybie produkcyjnym z trzema niezależnymi sesjami przeglądarki.
+
+| Rola | Zakres demonstracji |
+| --- | --- |
+| Gość | Strona główna, nawigacja, struktura i historia, wydarzenia, przetargi i wynajem, kalendarz, inwestycje, dokumenty, kontakt i rejestracja. |
+| Mieszkaniec | Logowanie po akceptacji konta, czat, złożenie wniosku z fikcyjnym załącznikiem i symulacją podpisu, odczyt zmienionego statusu. |
+| Administrator | Akceptacja konta, zarządzanie wydarzeniami, ogłoszeniami, treścią i inwestycjami, moderacja czatu, obsługa wniosków i wiadomości kontaktowych. |
+
+Szczegółowy przebieg pokazu, dane i oczekiwane rezultaty zawiera [scenariusz demonstracji](docs/SCENARIUSZ_DEMONSTRACJI.md). Przykładowy [fikcyjny załącznik PNG](docs/demo/zgloszenie-demo.png) jest gotowy do użycia w module E-mieszkaniec. Udokumentowany przegląd 33 ekranów aktualnej wersji aplikacji znajduje się w [raporcie pokazowym QA](docs/qa/Raport_Przeglad_Funkcji_Mirmilowo.docx).
+
+#### 6.8.2. Wynik niezależnej próby instalacji
+
+16.12.2026 w ramach KAN-62 (QA-12) przeprowadzono instalację wersji `8bd4087` według README na świeżym klonie repozytorium i przy pustych pamięciach podręcznych Go oraz npm. Wykorzystano oddzielną bazę `mirmilowo_kan62_qa`, porty 8080 i 3000 oraz wcześniej zainstalowane Go, Node.js i XAMPP. Nie testowano instalacji samych narzędzi od podstaw. Limit pakietu bazy ustawiono tymczasowo na 16 MiB, a nie przez trwałą zmianę `my.ini`.
+
+| Etap | Udokumentowany wynik |
+| --- | --- |
+| Pobranie projektu | Świeży klon; około 2 s. |
+| Przygotowanie bazy | 14 tabel, 4 wydarzenia, 2 ogłoszenia, 5 dokumentów oraz struktura i historia. |
+| Kompilacja i start backendu | Zaliczone; około 17 s, health zwraca `ok = True`. |
+| Tworzenie kont | Aktywny administrator i mieszkaniec; ponowienie istniejącego e-maila nie nadpisuje konta. |
+| Instalacja zależności frontendu | `npm ci`: 32 pakiety w około 22 s. |
+| Uruchomienie frontendu | Tryb deweloperski i produkcyjny działają. |
+| Testy i kompilacja | `go test`, `go vet`, build i typecheck bez błędów. |
+| Test ręczny | Logowanie, role, trwałość sesji, wylogowanie i menu mobilne zaliczone. |
+| Playwright | 46 zaliczonych, 1 pominięty z powodu braku danych drugiego mieszkańca. |
+| Nieistniejąca strona | Wyświetla widok błędu 404, lecz zwraca HTTP 200 (B-62-1). |
+
+Próba zakończyła się z uwagami; uruchomienie aplikacji nie wymagało modyfikacji kodu. W niniejszej instrukcji uwzględniono zgłoszone braki D-62-1 (zmienne drugiego mieszkańca) i D-62-2 (nieaktualne informacje o pracy z repozytorium). Wyniki odnoszą się do instalacji wykonanej przez QA według wcześniejszego README; nie przedstawia się uzupełnionej instrukcji jako ponownie zweryfikowanej w niezależnej próbie. Wykryty błąd kodu HTTP 404 pozostaje usterką aplikacji opisaną w rozdziale 7.
+
+**Dowód:** [raport KAN-62 – instalacja na czystym stanowisku](docs/qa/KAN-62_Raport_czyste_stanowisko.docx).
 
 ## 7. Analiza dynamiczna aplikacji
 
