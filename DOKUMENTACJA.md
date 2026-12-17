@@ -28,69 +28,88 @@ Projekt ma charakter dydaktyczny i jest przeznaczony do lokalnego uruchamiania. 
 
 ## 2. Aktualny stan realizacji
 
+Aplikacja Mirmiłowo znajduje się na końcowym etapie realizacji. Zaimplementowano wszystkie główne moduły portalu, wykorzystujące wspólną bazę danych MySQL/MariaDB oraz komunikację pomiędzy frontendem Next.js i backendem Go. Dostępne są funkcje publiczne, funkcje dla zalogowanych mieszkańców oraz panele administracyjne.
+
+Większość zaplanowanych funkcjonalności została wykonana i zweryfikowana w działającym środowisku. Nie wszystkie szczegółowe wymagania zostały jednak spełnione w pełnym zakresie, a końcowe testy wykazały pozostałe ograniczenia i usterki.
+
 ### 2.1. Postęp według etapów
 
-| Etap | Zakres | Stan na podstawie aktualnego kodu |
+| Etap | Zakres | Aktualny stan realizacji |
 | --- | --- | --- |
-| 1 | Repozytorium, struktura projektu, szkielet strony, nawigacja i README | **Wykonany** - elementy są obecne w projekcie |
-| 2 | Baza danych, konta użytkowników, logowanie, wylogowanie, role i uprawnienia | **wykonany** - dodano rejestrację mieszkańców z akceptacją przez administratora oraz statusy kont (`pending`, `active`, `rejected`). |
-| 3 | Spółdzielnia: Struktura i Historia | **wykonany** - strony „Struktura” i „Historia” zawierają treść demonstracyjną. |
-| 4 | Ogłoszenia: Imprezy kulturalne | **Wykonany w aktualnym zakresie** - działa publiczna lista wydarzeń, szczegóły, filtrowanie oraz panel administratora umożliwiający zarządzanie wydarzeniami. |
-| 5 | Ogłoszenia: Przetargi | **Wykonany** - lista `/przetargi` z filtrami (status postępowania, termin), szczegóły, dokumenty przetargowe, panel `/admin/ogloszenia`. |
-| 6 | Ogłoszenia: Wynajem | **Wykonany** - lista `/wynajem` z filtrami (rodzaj, powierzchnia, cena, dostępność), szczegóły, panel `/admin/ogloszenia`. |
-| 7 | Kalendarz wydarzeń i terminów | **Częściowo wykonany** - widok `/kalendarz` łączy wydarzenia kulturalne i terminy przetargów; brak własnych wpisów administratora i kategorii „pilne”, „termin wniosków”, „termin ankiet”. |
-| 8 | Inwestycje | **Wykonany** - lista `/inwestycje` z filtrem statusu i paskiem postępu, szczegóły `/inwestycje/{id}`, panel `/admin/inwestycje` z publikacją. |
-| 9 | Strefa mieszkańca: Druki i wnioski, Statut i regulaminy | **wykonany** - 9 dokumentów demonstracyjnych do otwarcia i pobrania. |
-| 10 | Czat mieszkańców | **Wykonany** - `/czat` dla zalogowanych mieszkańców i administratora (historia, odświeżanie co 5 s), moderacja w `/admin/czat`. |
-| 11 | E-mieszkaniec | **Wykonany** - wnioski z załącznikami, szczegóły `/wnioski/{id}`, symulowany podpis, obsługa w panelu `/admin/wnioski`. |
-| 12 | Kontakt, integracja oraz testy końcowe | **Częściowo wykonany**: dodano formularz kontaktowy zapisujący wiadomości w bazie oraz testy Playwright. |
+| 1 | Repozytorium, struktura projektu, strona główna, nawigacja i dokumentacja | **Wykonany** – przygotowano strukturę aplikacji Go/Next.js, responsywną stronę główną, sześć kafelków, menu i instrukcję uruchomienia. |
+| 2 | Baza danych, konta użytkowników, logowanie, wylogowanie, role i uprawnienia | **Wykonany** – dostępne są tworzenie kont, rejestracja mieszkańców z akceptacją administratora, statusy kont, trwałe sesje i kontrola dostępu po stronie backendu. |
+| 3 | Spółdzielnia: Struktura i Historia | **Wykonany** – publiczne widoki prezentują dane z bazy; administrator może edytować strukturę i historię w panelu `/admin/tresci`. |
+| 4 | Ogłoszenia: Imprezy kulturalne | **Wykonany** – dostępne są publiczna lista i szczegóły wydarzeń, filtry, stronicowanie oraz zarządzanie wydarzeniami w panelu `/admin/wydarzenia`. |
+| 5 | Ogłoszenia: Przetargi | **Wykonany** – dostępne są listy i szczegóły przetargów, filtrowanie, terminy, dokumenty przetargowe oraz zarządzanie publikacją w panelu `/admin/ogloszenia`. |
+| 6 | Ogłoszenia: Wynajem | **Wykonany** – dostępne są listy i szczegóły ofert wynajmu, filtry rodzaju, powierzchni, ceny i dostępności oraz zarządzanie ofertami przez administratora. |
+| 7 | Kalendarz wydarzeń i terminów | **Częściowo wykonany** – kalendarz prezentuje wydarzenia kulturalne i terminy przetargów; nie obsługuje odrębnych wpisów administratora oraz dodatkowych kategorii terminów. |
+| 8 | Inwestycje | **Wykonany** – dostępne są publiczna lista i szczegóły inwestycji, statusy, postęp realizacji i filtrowanie oraz panel `/admin/inwestycje`. |
+| 9 | Strefa mieszkańca: Druki i wnioski, Statut i regulaminy | **Wykonany z uwagami** – katalogi dokumentów korzystają z bazy danych i umożliwiają filtrowanie, otwieranie lub pobieranie plików. Administrator zarządza dokumentami i ich publikacją; pozostają pojedyncze usterki obsługi plików i zapisu. |
+| 10 | Czat mieszkańców | **Wykonany** – aktywni mieszkańcy i administrator mogą korzystać ze wspólnego czatu z historią wiadomości i automatycznym odświeżaniem. Administrator może ukrywać i przywracać wiadomości. |
+| 11 | E-mieszkaniec | **Wykonany** – mieszkaniec może składać wnioski z załącznikami, korzystać z symulacji podpisu i śledzić historię statusów. Administrator obsługuje sprawy w panelu `/admin/wnioski`. |
+| 12 | Kontakt, integracja i testy końcowe | **Częściowo zakończony** – formularz kontaktowy i skrzynka administratora są zaimplementowane, wykonano testy integracyjne, funkcjonalne i wydajnościowe oraz niezależną próbę instalacji. Pozostają usterki i przypadki wymagające ponownej weryfikacji. |
 
-### 2.2. Co jest już dostępne
+Status „Wykonany” oznacza, że funkcjonalność danego etapu jest dostępna w aplikacji, a nie że moduł jest pozbawiony wszystkich usterek. Szczegółowy zakres funkcji i uprawnień przedstawiono w rozdziałach 3 i 4.
 
-W obecnej wersji projektu znajdują się:
+### 2.2. Zaimplementowane funkcjonalności i rozwiązania techniczne
 
-- strona główna oraz sześć kafelków prowadzących do sekcji aplikacji;
-- wszystkie pozycje nawigacji znane z wcześniejszej wersji projektu;
-- podstrony informacyjne „Etap w przygotowaniu” dla modułów, których funkcjonalność nie została jeszcze wdrożona;
-- logowanie, odczyt informacji o bieżącej sesji i wylogowanie, obsługiwane przez API backendu Go;
-- konta użytkowników z rolami `mieszkaniec` i `admin`, tworzone za pomocą narzędzia konsolowego uruchamianego w PowerShell;
-- możliwość ustawienia hasła podczas tworzenia konta; wpisywane hasło nie jest widoczne w konsoli, a w bazie danych przechowywany jest jego skrót wygenerowany za pomocą bcrypt;
-- weryfikacja adresu e-mail i hasła podczas logowania; w przypadku nieprawidłowych danych wyświetlany jest komunikat „Nieprawidłowy e-mail lub hasło”;
-- trwałe sesje przechowywane w MySQL, które pozostają aktywne po restarcie backendu i wygasają po 8 godzinach;
-- panel wydarzeń administratora dostępny pod adresem `/admin/wydarzenia`, umożliwiający wyświetlanie listy wydarzeń, dodawanie, edytowanie, publikowanie, ukrywanie i usuwanie;
-- testy backendu obejmujące m.in. logowanie, obsługę sesji, błędne hasła, role i błędy SQL.
-- publiczna lista wydarzeń kulturalnych dostępna pod adresem `/imprezy`;
-- widok szczegółów pojedynczego wydarzenia dostępny pod adresem `/imprezy/{id}`;
-- filtrowanie wydarzeń na nadchodzące i archiwalne;
-- wyświetlanie terminów wydarzeń z uwzględnieniem strefy czasowej `Europe/Warsaw`;
-- stronicowanie listy wydarzeń, ograniczające liczbę wyświetlanych rekordów do 20 na stronę;
-- obsługa pustych wyników wyszukiwania oraz błędów pobierania danych;
-- możliwość dodawania, edytowania, publikowania, ukrywania i usuwania wydarzeń przez administratora;
-- zabezpieczenie operacji administracyjnych poprzez weryfikację sesji i roli `admin` po stronie backendu Go.
-- samodzielna rejestracja mieszkańca pod adresem `/rejestracja`; nowe konto czeka na akceptację administratora;
-- panel administratora `/admin/uzytkownicy` do akceptowania i odrzucania kont mieszkańców;
-- składanie wniosków w E-mieszkańcu (`/wnioski/nowy`) i lista własnych wniosków (`/wnioski`);
-- do 3 załączników PDF, PNG lub JPEG po maks. 5 MiB; serwer sprawdza rzeczywisty typ pliku;
-- statusy wniosków (wysłany, w trakcie, zakończony, odrzucony) z historią zmian;
-- symulacja podpisu Profilem Zaufanym, bez skutków prawnych;
-- formularz kontaktowy na stronie `/kontakt`, zapisujący wiadomości w bazie;
-- strony „Struktura” i „Historia” z treścią demonstracyjną;
-- dokumenty do pobrania w „Druki i wnioski” oraz „Statut i regulaminy”;
-- publiczne API ogłoszeń (przetargi i wynajem) i strona szczegółów `/ogloszenia/{slug}`;
-- testy przeglądarkowe Playwright w katalogu `frontend/tests/`;
-- listy przetargów (`/przetargi`) i ofert wynajmu (`/wynajem`) z filtrami i stronicowaniem; dokumenty przetargowe do pobrania;
-- panel ogłoszeń `/admin/ogloszenia`: tworzenie, edycja, publikowanie i ukrywanie przetargów i ofert wynajmu;
-- kalendarz `/kalendarz` z wydarzeniami kulturalnymi i terminami przetargów (strefa `Europe/Warsaw`);
-- lista inwestycji `/inwestycje` i szczegóły `/inwestycje/{id}` (opis, terminy, budżet, wykonawca, galeria, postęp);
-- panel inwestycji `/admin/inwestycje`; nowa inwestycja jest ukryta do czasu publikacji;
-- czat mieszkańców `/czat`: autor widoczny jako „Mieszkaniec #id” lub „Administrator”, bez adresu e-mail; limit 10 wiadomości na 30 s;
-- moderacja czatu `/admin/czat`: ukrywanie i przywracanie wiadomości (historia zostaje w bazie);
-- panel treści `/admin/tresci`: edycja struktury i historii spółdzielni oraz dodawanie dokumentów (PDF, DOC, DOCX, ODT, RTF, TXT, HTML, do 10 MiB) z publikacją;
-- panel wniosków `/admin/wnioski` i szczegóły wniosku mieszkańca `/wnioski/{id}`;
-- skrzynka wiadomości kontaktowych `/admin/wiadomosci` z oznaczaniem jako obsłużone.
+W aktualnej wersji projektu dostępne są:
 
-**Ograniczenie zakresu:** pozostałe moduły opisane w dokumentacji nadal są planowane. Czat, wnioski, kalendarz i inne funkcjonalności wymagają dalszej implementacji.
-**Aktualizacja:** do wykonania pozostają rozszerzenia kalendarza (własne wpisy administratora i dodatkowe kategorie terminów).
+**Architektura aplikacji i baza danych:**
+
+- frontend Next.js wykorzystujący React, TypeScript i Bootstrap oraz backend Go udostępniający API HTTP;
+- komunikacja przeglądarki z backendem przez ścieżkę `/api` i mechanizm przekazywania żądań w Next.js;
+- baza danych MySQL/MariaDB składająca się z 14 tabel, przechowująca konta, sesje, treści publiczne, ogłoszenia, inwestycje, wiadomości i wnioski wraz z ich załącznikami;
+- skrypt inicjalizacji bazy, fikcyjne dane demonstracyjne i wersjonowane migracje SQL.
+
+**Konta, sesje i uprawnienia:**
+
+- trzy poziomy dostępu: gość, zalogowany mieszkaniec i administrator;
+- tworzenie aktywnych kont mieszkańców i administratorów za pomocą narzędzia `create-user`, uruchamianego m.in. w PowerShell;
+- obowiązek podania hasła o długości od 12 do 72 bajtów; hasło podczas tworzenia konta nie jest wyświetlane w terminalu, a w bazie przechowywany jest jego skrót bcrypt z kosztem 12;
+- samodzielna rejestracja mieszkańców i akceptowanie lub odrzucanie kont przez administratora;
+- weryfikacja adresu e-mail, hasła i statusu konta podczas logowania; w przypadku nieprawidłowego adresu e-mail lub hasła aplikacja wyświetla odpowiedni komunikat i nie tworzy sesji;
+- trwałe sesje przechowywane w MySQL, zachowywane po restarcie backendu i wygasające po 8 godzinach;
+- kontrola uprawnień do operacji administracyjnych i prywatnych zasobów po stronie backendu, w tym sprawdzanie właściciela wniosku i przynależności załączników.
+
+**Funkcje informacyjne i publiczne:**
+
+- responsywna strona główna, sześć kafelków oraz menu umożliwiające przechodzenie między modułami;
+- prezentacja struktury i historii spółdzielni oraz kontaktowych i organizacyjnych informacji o osiedlu;
+- przeglądanie wydarzeń kulturalnych, przetargów i ofert wynajmu, wraz ze szczegółami, filtrami i stronicowaniem;
+- kalendarz prezentujący wydarzenia kulturalne i terminy przetargów w strefie `Europe/Warsaw`;
+- przeglądanie opublikowanych inwestycji z informacją o statusie i postępie realizacji;
+- katalogi druków i regulaminów z możliwością filtrowania, pobierania i – dla obsługiwanych formatów – otwierania dokumentów w przeglądarce. Dane demonstracyjne zawierają 5 dokumentów w bazie; dodatkowo w projekcie pozostaje 9 statycznych wzorów HTML;
+- formularz kontaktowy zapisujący wiadomości w bazie i przekazujący je do skrzynki administratora.
+
+**Funkcje mieszkańca i administratora:**
+
+- wspólny czat dla aktywnych mieszkańców i administratora, z historią wiadomości, odświeżaniem co około 5 sekund i ograniczeniem częstotliwości wysyłania wiadomości;
+- elektroniczne składanie wniosków z maksymalnie trzema załącznikami PDF, PNG lub JPEG o rozmiarze do 5 MiB każdy, kontrolą dostępu i walidacją plików;
+- symulacja podpisu Profilem Zaufanym, bez rzeczywistej integracji z usługą państwową i bez skutków prawnych;
+- śledzenie statusu własnych wniosków oraz historii jego zmian;
+- zarządzanie kontami, wydarzeniami, przetargami, ofertami wynajmu, inwestycjami, strukturą, historią i katalogami dokumentów przez administratora;
+- zarządzanie publikacją treści, moderacja czatu, obsługa wniosków oraz oznaczanie wiadomości kontaktowych jako obsłużonych.
+
+**Instalacja i weryfikacja działania:**
+
+- lokalne uruchamianie aplikacji w trybie deweloperskim i z produkcyjnego buildu Next.js;
+- automatyczne testy backendu Go i testy przeglądarkowe Playwright;
+- wykonane badania integracyjne, funkcjonalne, wydajnościowe oraz analiza i debugowanie wykrytych usterek.
+
+### 2.3. Ograniczenia i stan końcowej weryfikacji
+
+W aktualnym zakresie projektu pozostają następujące ograniczenia i obszary wymagające dalszych poprawek:
+
+- **Kalendarz:** brak własnych wpisów administratora oraz odrębnych kategorii spraw pilnych, terminów składania wniosków i ankiet. Występują również problemy z oznaczeniami wpisów oraz wydajnością zmiany miesiąca i pobieraniem historii wydarzeń.
+- **Katalogi dokumentów:** pozostają usterki dotyczące ponownego zapisu dokumentu bez zmian, ponownej publikacji oraz walidacji pustych plików i długości nazwy pliku.
+- **Baza danych:** migracje 011 i 013 nie są idempotentne. Do poprawnej obsługi większych załączników wymagane jest odpowiednie ustawienie `max_allowed_packet` w MySQL/MariaDB (co najmniej 16 MiB).
+- **Obsługa błędów:** dla wybranych nieistniejących adresów aplikacja wyświetla stronę błędu 404, ale zwraca kod HTTP 200.
+- **Testy automatyczne:** pomimo pozytywnych wyników podstawowych zestawów testów część przypadków regresyjnych nadal nie przechodzi lub wymaga aktualizacji; pokrycie kodu testami wymaga rozszerzenia.
+
+Końcowa weryfikacja wersji `8bd4087` przeprowadzona 16.12.2026 potwierdziła poprawną kompilację i uruchomienie aplikacji, współpracę jej komponentów oraz działanie większości scenariuszy użytkowników. Według aktualnego zestawienia 48 z 52 szczegółowych wymagań oznaczono jako zaimplementowane, 3 jako częściowo wykonane i 1 jako niezaimplementowane. Z 60 scenariuszy testowych 57 zakończono z wynikiem pozytywnym, 2 z wynikiem negatywnym, a 1 pozostaje zablokowany. Zestawienie obejmuje również wyniki zachowane z wcześniejszych wersji.
+
+Główne moduły aplikacji są dostępne do lokalnego użytkowania i demonstracji. Pełne domknięcie zakresu funkcjonalnego oraz zapewnienie poprawności wszystkich przypadków wymaga usunięcia pozostałych usterek i ponownej weryfikacji. Szczegółowe wyniki, metodykę i wnioski przedstawiono w rozdziale 7.
 
 ## 3. Funkcjonalności aplikacji
 
