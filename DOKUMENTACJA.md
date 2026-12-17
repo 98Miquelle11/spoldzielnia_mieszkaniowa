@@ -16,6 +16,92 @@
 
 ---
 
+## Spis treści
+
+- [1. Opis projektu](#1-opis-projektu)
+
+- [2. Aktualny stan realizacji](#2-aktualny-stan-realizacji)
+  - [2.1. Postęp według etapów](#21-postęp-według-etapów)
+  - [2.2. Zaimplementowane funkcjonalności i rozwiązania techniczne](#22-zaimplementowane-funkcjonalności-i-rozwiązania-techniczne)
+  - [2.3. Ograniczenia i stan końcowej weryfikacji](#23-ograniczenia-i-stan-końcowej-weryfikacji)
+
+- [3. Funkcjonalności aplikacji](#3-funkcjonalności-aplikacji)
+  - [3.1. Strona główna i nawigacja](#31-strona-główna-i-nawigacja)
+  - [3.2. Struktura i historia](#32-struktura-i-historia)
+  - [3.3. Imprezy kulturalne i zarządzanie wydarzeniami](#33-imprezy-kulturalne-i-zarządzanie-wydarzeniami)
+  - [3.4. Przetargi i wynajem](#34-przetargi-i-wynajem)
+  - [3.5. Kalendarz i terminy](#35-kalendarz-i-terminy)
+  - [3.6. Inwestycje](#36-inwestycje)
+  - [3.7. Druki i wnioski, statut i regulaminy](#37-druki-i-wnioski-statut-i-regulaminy)
+  - [3.8. Czat mieszkańców i moderacja](#38-czat-mieszkańców-i-moderacja)
+  - [3.9. E-mieszkaniec](#39-e-mieszkaniec)
+  - [3.10. Kontakt](#310-kontakt)
+
+- [4. Role i konta użytkowników](#4-role-i-konta-użytkowników)
+  - [4.1. Uprawnienia użytkowników](#41-uprawnienia-użytkowników)
+  - [4.2. Rejestracja wymagająca akceptacji administratora](#42-rejestracja-wymagająca-akceptacji-administratora)
+  - [4.3. Logowanie, hasła i sesje](#43-logowanie-hasła-i-sesje)
+
+- [5. Technologie i struktura projektu](#5-technologie-i-struktura-projektu)
+  - [5.1. Technologie](#51-technologie)
+  - [5.2. Aktualna struktura plików](#52-aktualna-struktura-plików)
+  - [5.3. Najważniejsze pliki i sposób działania](#53-najważniejsze-pliki-i-sposób-działania)
+  - [5.4. Architektura i komunikacja aplikacji](#54-architektura-i-komunikacja-aplikacji)
+  - [5.5. Struktura bazy danych](#55-struktura-bazy-danych)
+  - [5.6. Migracje bazy danych](#56-migracje-bazy-danych)
+  - [5.7. Uwierzytelnianie, sesje i bezpieczeństwo](#57-uwierzytelnianie-sesje-i-bezpieczeństwo)
+
+- [6. Instalacja i uruchamianie](#6-instalacja-i-uruchamianie)
+  - [6.1. Wymagania systemowe i przygotowanie projektu](#61-wymagania-systemowe-i-przygotowanie-projektu)
+  - [6.2. Przygotowanie bazy danych](#62-przygotowanie-bazy-danych)
+    - [6.2.1. Limit rozmiaru przesyłanych plików](#621-limit-rozmiaru-przesyłanych-plików)
+    - [6.2.2. Nowa baza, migracje i dane testowe](#622-nowa-baza-migracje-i-dane-testowe)
+  - [6.3. Konfiguracja zmiennych i uruchomienie backendu](#63-konfiguracja-zmiennych-i-uruchomienie-backendu)
+  - [6.4. Tworzenie kont użytkowników](#64-tworzenie-kont-użytkowników)
+  - [6.5. Uruchomienie frontendu Next.js](#65-uruchomienie-frontendu-nextjs)
+  - [6.6. Testowanie i uruchomienie wersji produkcyjnej](#66-testowanie-i-uruchomienie-wersji-produkcyjnej)
+  - [6.7. Weryfikacja działania aplikacji](#67-weryfikacja-działania-aplikacji)
+    - [6.7.1. Weryfikacja ręczna](#671-weryfikacja-ręczna)
+    - [6.7.2. Automatyczne testy przeglądarkowe (Playwright)](#672-automatyczne-testy-przeglądarkowe-playwright)
+    - [6.7.3. Najczęstsze problemy podczas uruchomienia](#673-najczęstsze-problemy-podczas-uruchomienia)
+  - [6.8. Scenariusz demonstracji i potwierdzenie odtwarzalności instalacji](#68-scenariusz-demonstracji-i-potwierdzenie-odtwarzalności-instalacji)
+    - [6.8.1. Demonstracja aplikacji](#681-demonstracja-aplikacji)
+    - [6.8.2. Wynik niezależnej próby instalacji](#682-wynik-niezależnej-próby-instalacji)
+
+- [7. Analiza dynamiczna aplikacji](#7-analiza-dynamiczna-aplikacji)
+  - [7.1. Cel, zakres i środowisko testowe](#71-cel-zakres-i-środowisko-testowe)
+    - [7.1.1. Wersje aplikacji i etapy weryfikacji](#711-wersje-aplikacji-i-etapy-weryfikacji)
+    - [7.1.2. Środowisko, konfiguracja i dane](#712-środowisko-konfiguracja-i-dane)
+    - [7.1.3. Zasady oceny](#713-zasady-oceny)
+  - [7.2. Testy jednostkowe](#72-testy-jednostkowe)
+    - [7.2.1. Metodyka i zakres](#721-metodyka-i-zakres)
+    - [7.2.2. Wykonanie i wyniki](#722-wykonanie-i-wyniki)
+    - [7.2.3. Pokrycie kodu i wnioski](#723-pokrycie-kodu-i-wnioski)
+  - [7.3. Testy integracyjne](#73-testy-integracyjne)
+    - [7.3.1. Strategia integracji](#731-strategia-integracji)
+    - [7.3.2. Instalacja, migracje i transakcje](#732-instalacja-migracje-i-transakcje)
+    - [7.3.3. Wyniki testów API i integracji](#733-wyniki-testów-api-i-integracji)
+  - [7.4. Testy funkcjonalne](#74-testy-funkcjonalne)
+    - [7.4.1. Metodyka, scenariusze i automatyzacja](#741-metodyka-scenariusze-i-automatyzacja)
+    - [7.4.2. Zakres i wyniki scenariuszy](#742-zakres-i-wyniki-scenariuszy)
+    - [7.4.3. Przykładowe przypadki wykonane w aplikacji](#743-przykładowe-przypadki-wykonane-w-aplikacji)
+  - [7.5. Testy wydajnościowe i optymalizacja](#75-testy-wydajnościowe-i-optymalizacja)
+    - [7.5.1. Metodyka i kryteria](#751-metodyka-i-kryteria)
+    - [7.5.2. Efekt paginacji i skrócenia opisów](#752-efekt-paginacji-i-skrócenia-opisów)
+    - [7.5.3. Efekt optymalizacji puli połączeń](#753-efekt-optymalizacji-puli-połączeń)
+    - [7.5.4. Wyniki pozostałych pomiarów](#754-wyniki-pozostałych-pomiarów)
+    - [7.5.5. Ograniczenia i wnioski](#755-ograniczenia-i-wnioski)
+  - [7.6. Debugowanie aplikacji](#76-debugowanie-aplikacji)
+    - [7.6.1. Metodyka](#761-metodyka)
+    - [7.6.2. Przypadek B-58-1 – błędna odpowiedź 404 podczas zarządzania dokumentem](#762-przypadek-b-58-1--błędna-odpowiedź-404-podczas-zarządzania-dokumentem)
+    - [7.6.3. Pozostałe istotne przypadki i stan po regresji](#763-pozostałe-istotne-przypadki-i-stan-po-regresji)
+  - [7.7. Narzędzia wspierające analizę dynamiczną i zasady ich doboru](#77-narzędzia-wspierające-analizę-dynamiczną-i-zasady-ich-doboru)
+    - [7.7.1. Narzędzia rzeczywiście wykorzystane](#771-narzędzia-rzeczywiście-wykorzystane)
+    - [7.7.2. Narzędzia rozważane, niewykorzystane w opisanych badaniach](#772-narzędzia-rozważane-niewykorzystane-w-opisanych-badaniach)
+  - [7.8. Podsumowanie wyników analizy dynamicznej](#78-podsumowanie-wyników-analizy-dynamicznej)
+
+---
+
 ## 1. Opis projektu
 
 Spółdzielnia Mieszkaniowa „Mirmiłowo” to projekt aplikacji internetowej obsługującej **jedno fikcyjne osiedle mieszkaniowe**. Ma stanowić wspólne miejsce publikowania informacji o spółdzielni, ogłoszeń, dokumentów i terminów oraz umożliwiać mieszkańcom kontakt ze spółdzielnią i elektroniczną obsługę wybranych spraw.
