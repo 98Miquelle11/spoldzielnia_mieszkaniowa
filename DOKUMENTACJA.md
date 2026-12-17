@@ -1194,3 +1194,407 @@ Po uruchomieniu MySQL/MariaDB, backendu oraz frontendu należy wykonać podstawo
 16. Wysłać wiadomość na `/czat` z dwóch kont i ukryć jedną w `/admin/czat`.
 
 Testy Playwright opisano w README w sekcji „Weryfikacja modułu wydarzeń”. Wyniki testów jednostkowych, integracyjnych, funkcjonalnych i wydajnościowych są w `docs/WYNIKI.md`.
+
+## 7. Analiza dynamiczna aplikacji
+
+Analiza dynamiczna obejmuje weryfikację działania aplikacji podczas wykonywania kodu: od pojedynczych funkcji i operacji na danych, przez współpracę komponentów, aż po pełne scenariusze użytkowników oraz pomiary wydajności. Jej celem jest ustalenie zgodności zachowania systemu z założeniami, wykrycie usterek oraz ocena skuteczności wprowadzanych poprawek.
+
+### 7.1. Cel, zakres i środowisko testowe
+
+Badania objęły testy jednostkowe, integracyjne, funkcjonalne, wydajnościowe, debugowanie oraz ocenę narzędzi wspierających analizę. Wykorzystano testy autorów aplikacji i dodatkowy pakiet QA. Sprawdzano zachowania poprawne, błędne dane, wartości graniczne, kontrolę dostępu, współbieżność, awarie oraz instalację od podstaw.
+
+#### 7.1.1. Wersje aplikacji i etapy weryfikacji
+
+| Wersja | Data badań / raportu | Zakres i uwagi |
+| --- | --- | --- |
+| v1 i v2 (`2d2ddfd` – v2 z 4.11.2026) | Wcześniejsze rundy | Historyczne zestawy API: 82 i 26 przypadków. Punkty odniesienia do regresji, nie wyniki końcowej wersji. |
+| `db39d55` | 1.12.2026 | Przebieg bazowy KAN-51; lokalna korekta dwóch błędnych ścieżek plików Go, bez zmian logiki. |
+| `4cf1be6` | 14.12.2026 | Większość testów KAN-52–KAN-60; wersja wybrana ze względu na błąd kompilacji nowszego main. |
+| `67b32e8` | 14.12.2026 | Kod z 13.12.2026; brak poprawnych handlerów HTTP czatu. W KAN-57 osobno testowano jego repozytorium danych; w raporcie `docs/WYNIKI.md` użyto kopii z pustymi handlerami. |
+| `8bd4087` | 16.12.2026 | Końcowa regresja KAN-61, instalacja KAN-62 i przegląd 33 ekranów w produkcyjnym buildzie. Kod z 15.12.2026, kompilujący się bez korekt. |
+
+Punktem odniesienia dla końcowej oceny jest `8bd4087`. Wyniki starszych przebiegów służą do przedstawienia przebiegu badań i efektów optymalizacji. Archiwum projektu bez metadanych Git nie pozwala samodzielnie potwierdzić identyfikatora commitu; wyniki przypisano do wersji wskazanych przez wykonawców testów.
+
+**Korekta historycznego podsumowania v2:** zgodnie z uwagą do tabeli 7.3 tego raportu należy rozróżnić 7 wymagań spełnionych, 1 niespełnione i 1 niezweryfikowane, czyli 7/9 spełnionych, a nie 8/9. Oryginalna tabela v2 nie jest dostępna w załączonym materiale, dlatego nie odtwarzano jej poszczególnych wierszy. Wyniku tego nie łączy się z aktualną macierzą 52 wymagań.
+
+#### 7.1.2. Środowisko, konfiguracja i dane
+
+| Element | Stanowisko QA (KAN-51/52, KAN-59) | Dodatkowe stanowisko (`docs/WYNIKI.md`, 14.12.2026) |
+| --- | --- | --- |
+| System | Windows 10; przy pomiarach wydajności 12 wątków CPU, 32 GB RAM | Linux, kontener, 4 vCPU |
+| Środowisko Go | 1.27.3 | 1.26.0 |
+| Node.js | 26.13.0 | 22.23.5; npm 10.9.9 |
+| Baza | XAMPP, MariaDB 10.4.32, osobna baza `mirmilowo_qa` | MariaDB 10.11.14, osobna baza `mirmilowo` |
+| Frontend | Produkcyjny build Next.js; lokalny Chrome i Playwright 1.64.1 | Produkcyjny build Next.js; Chromium i Playwright 1.64.1 |
+| Adresy | Backend `127.0.0.1:8081`, frontend `localhost:3001` | Backend `127.0.0.1:8080`, frontend `localhost:3000` (adresy użyte w przykładzie uruchomienia skryptu) |
+
+W końcowej instalacji KAN-62 zastosowano świeży klon `8bd4087`, pustą pamięć podręczną Go i npm, osobną bazę `mirmilowo_kan62_qa` oraz domyślne porty 8080 i 3000. Go, Node.js i XAMPP były już zainstalowane; raport nie podaje ponownie ich dokładnych wersji. Test nie jest zatem próbą instalacji samych narzędzi na fabrycznie nowym komputerze.
+
+Konfiguracja projektu deklaruje Go 1.26.0 w `backend/go.mod`, Next.js 16.4.6, React 19.3.1, TypeScript 5.9.3 i Playwright 1.64.1 w `frontend/package.json`. Są to wersje zależności projektu, a nie automatycznie wersje wszystkich środowisk testowych.
+
+Dane były fikcyjne. W badaniach wykorzystywano konta gościa, administratora, co najmniej dwóch aktywnych mieszkańców oraz konta oczekujące i odrzucone. Oddzielne konta umożliwiały sprawdzanie izolacji danych. Bazy zasilano `schema.sql`, `seed.sql` i danymi przygotowanymi do konkretnych prób. Wydajność mierzono na rozszerzonym zbiorze opisanym w punkcie 7.5. Nie publikowano haseł ani tokenów sesji.
+
+#### 7.1.3. Zasady oceny
+
+- **Zaliczony** – wynik rzeczywisty odpowiada oczekiwanemu.
+- **Niezaliczony** – stwierdzono niezgodność z wymaganiem.
+- **Zablokowany** – wykonanie uniemożliwia brak funkcji lub inna przeszkoda.
+- **Błąd testu** – niepowodzenie wynika z konstrukcji testu, a nie potwierdzonego defektu aplikacji.
+- **Nie wykonano / pominięty** – nie uzyskano wyniku, np. z powodu braku danych lub konfiguracji.
+
+Nie sumuje się testów jednostkowych, integracyjnych, przypadków API, przebiegów Playwright i scenariuszy macierzy w jedną liczbę. Mogą one sprawdzać to samo zachowanie na różnych poziomach lub w kolejnych wersjach. Raporty i macierz wyników znajdują się w [załącznikach QA](docs/qa/README.md).
+
+### 7.2. Testy jednostkowe
+
+#### 7.2.1. Metodyka i zakres
+
+Testy jednostkowe sprawdzają wydzielone elementy kodu bez konieczności uruchamiania całej aplikacji. W backendzie wykorzystano `testing`, `go-sqlmock` do symulowania operacji bazy danych oraz `net/http/httptest` do wywoływania handlerów HTTP bez połączenia sieciowego. W pakiecie QA frontendu użyto `node:test`. Testy obejmują poprawne dane, wartości graniczne, błędy wejścia i symulowane awarie.
+
+| Pakiet backendu | Przykładowy zakres testów |
+| --- | --- |
+| [`internal/app`](backend/internal/app/) | Uwierzytelnianie, sesje, rejestracja i decyzje o kontach, role, Origin/CSRF, walidacja JSON, błędy SQL, obsługa załączników i regresje. |
+| [`internal/events`](backend/internal/events/) | Walidacja dat i pól wydarzeń, zapytania repozytorium oraz stronicowanie. |
+| [`internal/announcements`](backend/internal/announcements/) | Walidacja danych przetargów i ofert wynajmu. |
+| [`internal/investments`](backend/internal/investments/) | Status, postęp 0–100%, budżet i terminy inwestycji. |
+| [`internal/requests`](backend/internal/requests/) | Dozwolone i niedozwolone przejścia statusów wniosku. |
+| [`internal/chat`](backend/internal/chat/) | Normalizacja oraz walidacja treści wiadomości. |
+
+W dostarczonym kodzie znajduje się 17 plików `_test.go`. Zewnętrzny pakiet QA zawiera dodatkowe przypadki jednostkowe, testy oznaczone tagami `qabugs` i `integration` oraz testy frontendu. Nie należy utożsamiać wszystkich wyników pakietu QA z wykonaniem wyłącznie plików obecnych w repozytorium.
+
+Podstawowe polecenia w katalogu `backend` to `go test -count=1 ./...`, `go test -cover ./...`, `go vet ./...`. Pomiar pokrycia całej aplikacji może wykorzystywać `-coverpkg=./...`. Weryfikacja typów frontendu (`npm run typecheck`) oraz `go vet` stanowią analizę statyczną uzupełniającą testowanie, a nie testy dynamiczne.
+
+#### 7.2.2. Wykonanie i wyniki
+
+| Wersja / przebieg | Wynik | Interpretacja |
+| --- | --- | --- |
+| `db39d55` po korekcie ścieżek (KAN-51) | 125/125 Go (79 autorów, 46 QA); 5/5 frontend; 2/2 regresje `qabugs` | Wszystkie wymienione zestawy zaliczone; nie potwierdza kompilacji niezmienionego main. |
+| `4cf1be6` (KAN-52) | 151/151 Go (105 autorów, 46 QA); 5/5 frontend | Rozszerzenie testów po dodaniu modułów. |
+| `4cf1be6` (KAN-58) | Testy jednostkowe zaliczone; frontend 5/5 | Dodatkowe testy integracyjne i przypadki defektów opisano osobno w punkcie 7.3. |
+| `67b32e8` z pustymi handlerami czatu, Linux | 131 zaliczonych testów i podtestów Go; `-race` bez zgłoszonych wyścigów | Wynik historyczny zmodyfikowanej kopii; nie potwierdza działania pełnego czatu. |
+| `8bd4087` (KAN-61) | **178/178 testów jednostkowych Go**; `go vet`, kompilacja i typecheck bez błędów | Wynik końcowej regresji. Cztery niezależne testy defektów bazy nadal kończą się niepowodzeniem. |
+
+Dodatkowo w przebiegu bazowym wykonano fuzzing trzech celów po 10 sekund (około 2,9 mln wykonań bez awarii). Liczba wywołań fuzzingu nie oznacza tylu niezależnych scenariuszy funkcjonalnych.
+
+#### 7.2.3. Pokrycie kodu i wnioski
+
+W KAN-58 dla `4cf1be6` zastosowano pomiar ze wspólnym zakresem `-coverpkg=./...`:
+
+| Pakiet | Testy autorów | Testy z rozszerzonym pakietem QA |
+| --- | ---: | ---: |
+| `internal/app` | 41,1% | 73,9% |
+| `internal/requests` | 13,6% | 84,7% |
+| `internal/announcements` | 49,6% | 85,8% |
+| `internal/events` | 78,0% | 80,5% |
+| `internal/database` | 0% | 88,9% |
+| `internal/investments` | 62,5% | 62,5% |
+| **Razem** | **41,2%** | **73,2%** |
+
+Wzrost o 32 punkty procentowe obejmuje rozszerzony pakiet QA, w tym testy integracyjne; nie jest to pokrycie wyłącznie testami jednostkowymi. KAN-61 wskazuje 37,2% pokrycia przez testy autorów w końcowej wersji, do której doszedł nowy kod czatu i inwestycji. Nie porównuje się bezpośrednio wartości uzyskanych różnymi metodami pomiaru (np. 38,9% w KAN-52 lub 37,7% w raporcie linuksowym). Pokrycie instrukcji nie jest równoznaczne z poprawnością wszystkich zachowań. Szczególnie istotne jest uzupełnienie testów modułów o niskim pokryciu i operacji wymagających rzeczywistej bazy.
+
+**Dowody:** [KAN-51][qa51], [KAN-52][qa52], [KAN-58][qa58], [KAN-61][qa61], [historyczny raport analizy dynamicznej](docs/WYNIKI.md), pliki `_test.go` w `backend/internal/`.
+
+### 7.3. Testy integracyjne
+
+#### 7.3.1. Strategia integracji
+
+Zastosowano strategię wstępującą (bottom-up): najpierw sprawdzono bazę i operacje repozytoriów, następnie API Go, a na końcu przepływ przez proxy Next.js i interfejs. Pozwala to odróżnić błąd SQL od nieprawidłowej odpowiedzi API lub błędu prezentacji danych.
+
+| Poziom | Przedmiot weryfikacji |
+| --- | --- |
+| Baza danych | Połączenie, kodowanie UTF-8, UTC, ograniczenia tabel, klucze obce, migracje, transakcje. |
+| Go + MariaDB | Handlery HTTP korzystające z produkcyjnego `database.Open`, zapis i odczyt danych, kontrola dostępu, współbieżność. |
+| Next.js → Go | Przekazywanie żądań `/api`, kodów HTTP, nagłówka Origin i ciasteczka sesji. |
+| Interfejs → API → baza | Pełne ścieżki użytkownika, trwałość danych po odświeżeniu i restarcie, sprawdzane m.in. przez Playwright. |
+
+Używano osobnej bazy QA oraz skryptów Node.js wykonujących żądania HTTP. Testy integracyjne Go z tagiem `integration` sprawdzały rzeczywistą bazę; przypadki `QADBBug` służyły reprodukcji usterek. W KAN-58 użyto m.in. `go test -count=1 -p 1 -tags integration -coverpkg=./... ./...`; pełne powtórzenie prób wymaga zewnętrznych plików QA oraz konfiguracji testowej bazy. Testy czyszczą dane, dlatego nie wolno kierować ich na bazę rzeczywistych użytkowników. W KAN-58 zastosowano m.in. warunek nazwy bazy zakończonej `_qa`. Skrypt [`smoke-api.sh`](docs/wyniki/smoke-api.sh) z repozytorium dokumentuje dodatkowy przebieg historyczny.
+
+#### 7.3.2. Instalacja, migracje i transakcje
+
+| Sprawdzenie | Wynik |
+| --- | --- |
+| Instalacja z `schema.sql` i `seed.sql` na pustej bazie | 14 tabel i dane demonstracyjne na `8bd4087`; zaliczone w KAN-62. |
+| Aktualizacja starej bazy do schematu `4cf1be6` | Migracje 001–012 (istniejące pliki) dały strukturę zgodną ze schematem: 170 elementów; stwierdzono błąd ponownego wykonania 011. |
+| Aktualizacja do `8bd4087` | Struktura po migracjach 001–014 (12 plików) zgodna z `schema.sql`: 184 elementy. Migracje 011 i 013 nie są idempotentne. |
+| Współbieżna rejestracja | 8 równoczesnych rejestracji tego samego adresu – jedno konto. |
+| Decyzje o koncie lub wniosku | Przy sprzecznych równoczesnych decyzjach jedna operacja otrzymuje 200, druga 409. |
+| Załączniki | Pliki zachowują zawartość bajt w bajt; błąd zapisu załącznika wycofuje zapis całego wniosku. |
+
+Wyniki zgodności schematu nie oznaczają możliwości bezpiecznego wielokrotnego uruchamiania wszystkich migracji. Należy stosować wyłącznie migracje, których nie wykonano wcześniej. Brak plików 008 i 009 odnotowano jako lukę numeracji, a nie błąd pojedynczego importu.
+
+#### 7.3.3. Wyniki testów API i integracji
+
+| Zestaw | Wersja historyczna `4cf1be6` | Końcowa `8bd4087` |
+| --- | ---: | ---: |
+| API v1 (`api_test`) | 82/82 | 82/82 |
+| API v2 (`api_v2`) | 26/26 | 26/26 |
+| Konta i role (KAN-54) | 60/60 | 60/60 |
+| Moduły publiczne (KAN-55) | 108/114 | 111/114 |
+| E-mieszkaniec (KAN-56) | 76/78 przy 1 MiB; 78/78 przy 16 MiB | 76/78 przy 1 MiB; 78/78 przy 16 MiB |
+| Kalendarz (KAN-57) | 19/19 | 19/19 |
+| **Łącznie API w końcowym przebiegu przy 16 MiB** | — | **376/379** |
+| Integracja Go z prawdziwą bazą (KAN-58) | 16/16 | 16/16 |
+| Testy defektów dokumentów B-58-1…3 | 4 niezaliczone | 4 niezaliczone |
+| Repozytorium czatu | 3/4 na kodzie `67b32e8` | 4/4 |
+
+Trzy niezaliczone przypadki `kan55` (M12, M14, M15) opisywały zachowanie zastąpione poprawkami. Aktualna sekcja dokumentów przekazuje metadane bez pola `id`, z odpowiednią pisownią sekcji, a pobranie ukrytego dokumentu przez administratora ma osobną trasę. Poprawne działanie potwierdzono w przeglądarce i osobnymi żądaniami. Wyniku 376/379 nie należy jednak przepisywać na 379/379 bez aktualizacji testów i ponownego przebiegu.
+
+Warunkiem poprawnej obsługi załączników do 5 MiB jest ustawienie `max_allowed_packet` co najmniej 16 MiB. Na domyślnym XAMPP (1 MiB) dwa przypadki pozostają niezaliczone; w końcowej wersji dodano czytelniejszy komunikat i instrukcję konfiguracji. Przebieg historyczny na Linux wykazał 24/24 poprawne odpowiedzi API poza czatem, którego integracja była zablokowana.
+
+**Przykładowy przepływ integracyjny:** rejestracja (201, `pending`) → logowanie przed akceptacją (403) → decyzja administratora (200) → logowanie (200) → wysłanie wniosku z załącznikiem (201, `submitted`) → zmiana statusu na `in_progress` (200) → odczyt nowego statusu i historii (200). Inny mieszkaniec otrzymuje 404 dla cudzego wniosku. Sprawdzono również brak sesji po wylogowaniu oraz odmowę dostępu do panelu administratora (403 dla mieszkańca).
+
+**Wnioski:** pełny przepływ Next.js–Go–MariaDB działa dla zweryfikowanych scenariuszy. Testy z prawdziwą bazą wykryły zachowania niewidoczne w atrapach SQL, w szczególności nieprawidłową interpretację `RowsAffected` oraz błędy walidacji dokumentów. Nadal wymagają one poprawy.
+
+**Dowody:** [KAN-54][qa54], [KAN-55][qa55], [KAN-56][qa56], [KAN-57][qa57], [KAN-58][qa58], [KAN-61][qa61], [KAN-62][qa62], [raport linuksowy](docs/WYNIKI.md), [schemat](database/schema.sql) i [migracje](database/migrations/).
+
+### 7.4. Testy funkcjonalne
+
+#### 7.4.1. Metodyka, scenariusze i automatyzacja
+
+Testy funkcjonalne sprawdzają zachowanie aplikacji z perspektywy użytkownika. Na podstawie specyfikacji przygotowano 52 szczegółowe wymagania w 13 modułach i 60 scenariuszy. Zastosowano przypadki użycia, klasy równoważności i wartości brzegowe. Przykładowe granice to długość hasła 11/12/72/73 bajty, rozmiar załącznika 5 MiB i 5 MiB + 1 bajt, liczba załączników 3/4, długość wiadomości czatu 1000/1001 znaków i postęp inwestycji 0/100/101%.
+
+Scenariusze obejmują 25 przypadków pozytywnych, 17 negatywnych, 10 bezpieczeństwa, 4 UI, 2 instalacyjne, 1 wydajnościowy oraz 1 regresyjny. Każde z 52 wymagań posiada co najmniej jeden scenariusz, co oznacza 100% pokrycia zaplanowanymi scenariuszami, nie 100% zaliczenia ani pokrycia kodu.
+
+Zautomatyzowano ważne ścieżki w Playwright (`frontend/tests/`, dziewięć plików `.spec.ts`). Konfiguracja `playwright.config.ts` wskazuje m.in. pojedynczego pracownika, limit 30 s i strefę `Europe/Warsaw`. Testy z prawdziwymi kontami wymagają zmiennych `E2E_ADMIN_EMAIL/PASSWORD`, `E2E_RESIDENT_EMAIL/PASSWORD` oraz – dla izolacji dwóch mieszkańców – `E2E_OTHER_RESIDENT_EMAIL/PASSWORD`. Uruchomienie z katalogu `frontend`: `npm run test:e2e`. Hasła przekazuje się lokalnie, bez zapisywania w repozytorium.
+
+#### 7.4.2. Zakres i wyniki scenariuszy
+
+| Obszar | ID scenariuszy z macierzy – przykłady | Weryfikowany rezultat | Zaliczone / wszystkie |
+| --- | --- | --- | ---: |
+| F1. Konta, role i bezpieczeństwo | TS-010…015 | Rejestracja, akceptacja, granice hasła, sesje, uprawnienia. | 14/14 |
+| F2. Nawigacja | TS-001, TS-002 | Strona główna, kafelki, trasy i układ mobilny. | 5/5 |
+| F3. Struktura i historia | TS-020, TS-021 | Dane demonstracyjne po instalacji i możliwość edycji. | 2/2 |
+| F4. Wydarzenia | TS-022…028 | Listy, daty, publikacja, edycja i pozostałe operacje. | 7/7 |
+| F5. Przetargi i wynajem | TS-029…033 | Filtry, szczegóły, dokumenty przetargowe, zarządzanie. | 5/5 |
+| F6. Kalendarz | TS-037…039, TS-059 | Terminy, strefy czasowe, kategorie i dodatkowe wpisy. | 2/4 |
+| F7. Inwestycje | TS-034…036 | Status, postęp, szczegóły i publikacja. | 3/3 |
+| F8. Dokumenty | TS-040, TS-041 | Katalog, pobieranie, dodawanie i edycja. | 2/2 |
+| F9. Czat | TS-042…045 | Dostęp, zapis, limit wiadomości, moderacja i prywatność. | 4/4 |
+| F10. E-mieszkaniec | TS-046…049 | Wnioski, załączniki, symulacja podpisu, statusy i izolacja. | 4/4 |
+| F11. Kontakt | TS-050…053 | Formularz, granice danych, skrzynka administratora. | 4/4 |
+| Jakość i instalacja | TS-054…058, TS-060 | Obciążenie, awaria bazy, instalacja, migracje, regresja i fikcyjne dane. | 5/6 |
+| **Razem** | **TS-001…060** | | **57/60 (95%)** |
+
+Tabela przedstawia najnowszy stan zaktualizowanej macierzy, a nie 60 nowych testów wykonanych w pojedynczym przebiegu. Część scenariuszy zachowuje dowody starszych wersji. KAN-61 podaje 56/60 i 47/52 wdrożonych wymagań przed próbą instalacji. KAN-62 podnosi wynik scenariuszy do 57/60 po zaliczeniu instalacji TS-056. W dostarczonym arkuszu 48 wymagań oznaczono jako zaimplementowane, 3 częściowe i 1 brakujące; nagłówek arkusza nadal wskazuje starszą datę. Przyjęto aktualne wartości wierszy, bez zmieniania danych historycznych raportów.
+
+| Scenariusz niezaliczony / zablokowany | Stan | Przyczyna |
+| --- | --- | --- |
+| TS-038 – kategorie i legenda kalendarza | Niezaliczony | 2 z 5 kategorii, rozbieżność kolorów legendy i wpisów. |
+| TS-057 – aktualizacja bazy i ponowne migracje | Niezaliczony | Migracje 011 i 013 kończą się błędem przy ponownym wykonaniu. |
+| TS-059 – dodatkowe wpisy kalendarza | Zablokowany | Brak funkcji zarządzania dodatkowymi wpisami przez administratora. |
+
+#### 7.4.3. Przykładowe przypadki wykonane w aplikacji
+
+| Scenariusz | Dane / czynność | Wynik rzeczywisty |
+| --- | --- | --- |
+| TS-011 | Hasło 6 × `ą` (12 B) albo 5 × `ą` + `a` (11 B), hasła 72 i 73 B | 12 i 72 B przyjęte, 11 i 73 B odrzucone. |
+| TS-015 | Gość i mieszkaniec próbują uzyskać dostęp do 27 tras administracyjnych | Odpowiednio 401 i 403; brak dostępu do danych administracyjnych. |
+| TS-030 | Zakres powierzchni równy 40 m², od > do | Dokładne dopasowanie wartości; sprzeczny zakres odrzucony. |
+| TS-039 | Termin na przełomie dnia/miesiąca oraz podczas zmiany czasu | Prawidłowy dzień w strefie Europe/Warsaw. |
+| TS-043 | 20 równoległych wiadomości jednego autora na `8bd4087` | 10 zapisanych, 10 odrzuconych przez limit. |
+| TS-047/049 | Załączniki PDF/PNG/JPEG oraz próba dostępu do cudzego wniosku | Przy limicie bazy 16 MiB poprawny zapis załączników (cały zestaw API wniosków 78/78); cudzy zasób zwraca 404. |
+| TS-051 | Formularz kontaktowy, 5000/5001 znaków Unicode | 5000 zapisanych, 5001 odrzuconych. |
+
+W historycznym przebiegu KAN-52 Playwright zaliczył 36/38 testów (dwa błędy testów); inne stanowisko z `67b32e8` i pustymi handlerami uzyskało po uwzględnieniu osobnego testu drugiego mieszkańca 42/46. Końcowy KAN-61 odnotował **47/47 w każdym z dwóch przebiegów**. KAN-62 uzyskał 46 zaliczonych i 1 pominięty ze względu na brak zmiennych drugiego mieszkańca. Nie jest to dodatkowe 47 zaliczonych przypadków ani defekt aplikacji sam w sobie.
+
+Raport pokazowy potwierdza **33/33 sprawdzone ekrany** w wersji `8bd4087`: 17 publicznych, 2 związane z kontami, 5 w strefie mieszkańca i 9 administracyjnych. Zrzuty wykonano w Chrome (1280 × 800 i widok telefonu 390 × 844). Przegląd ekranów nie zastępuje testów przypadków negatywnych. Przykładowo strona błędu wygląda prawidłowo, ale KAN-62 wykazał, że dla nieistniejących adresów HTTP zwracany jest błędnie kod 200 zamiast 404 (B-62-1).
+
+**Wnioski:** najważniejsze ścieżki gościa, mieszkańca i administratora zostały zweryfikowane, ale nie wszystkie założenia są spełnione. Otwarty pozostaje zakres dodatkowych wpisów i kategorii kalendarza oraz powtarzalność migracji.
+
+**Dowody:** [macierz wymagań XLSX][matrix], [KAN-53][qa53], [KAN-54][qa54], [KAN-55][qa55], [KAN-56][qa56], [KAN-57][qa57], [KAN-61][qa61], [KAN-62][qa62], [raport pokazowy z 33 zrzutami][screens], [testy Playwright](frontend/tests/).
+
+### 7.5. Testy wydajnościowe i optymalizacja
+
+#### 7.5.1. Metodyka i kryteria
+
+Mierzono przepustowość (RPS – żądania na sekundę), czasy odpowiedzi p50 i p95 (mediana i 95. percentyl), liczbę błędów oraz liczbę połączeń w stanie TIME_WAIT. Kryterium w KAN-59 (TS-054) wynosiło p95 list nie większe niż 100 ms przy 50 równoległych klientach oraz brak błędów podczas poprawnego obciążenia. Raport linuksowy przyjmował osobne kryterium poniżej 100 ms przy 20 klientach.
+
+Na stanowisku QA (12 wątków CPU, 32 GB RAM) generator Node.js, backend i baza pracowały lokalnie na jednym komputerze. Zbiór obejmował 504 wydarzenia, 1002 ogłoszenia, 2000 wniosków, 2000 wiadomości i 5 dokumentów. Porównywane konfiguracje uruchamiano naprzemiennie na tej samej bazie w celu ograniczenia wpływu rozgrzania i pamięci podręcznej. Wersja mierzona w KAN-59 to `4cf1be6`.
+
+#### 7.5.2. Efekt paginacji i skrócenia opisów
+
+Porównanie `67c6141` (przed zmianą) i `4cf1be6` (po zmianie), średnia z dwóch przebiegów:
+
+| Endpoint | Klienci | RPS przed | RPS po | p95 przed [ms] | p95 po [ms] |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `/api/events` | 1 | 198 | 1030 | 6,2 | 1,4 |
+| `/api/events` | 10 | 557 | 3268 | 28,6 | 4,5 |
+| `/api/events` | 50 | 660 | 3434 | 95,5 | 36,2 |
+| `/api/admin/events` | 1 | 132 | 1112 | 9,3 | 1,2 |
+| `/api/admin/events` | 10 | 362 | 4660 | 37,9 | 3,3 |
+| `/api/admin/events` | 50 | 386 | 5725 | 165,9 | 15,4 |
+
+Rozmiar odpowiedzi publicznej zmalał z 557 kB do 9,2 kB, a administracyjnej z 1111 kB do 9,3 kB. P95 listy administratora przy 50 klientach zmalało poniżej przyjętego progu. Porównanie obejmuje również inne zmiany między commitami, dlatego nie można przypisać całego zysku wyłącznie paginacji.
+
+#### 7.5.3. Efekt optymalizacji puli połączeń
+
+Najważniejszy eksperyment A/B porównywał dwie kompilacje tego samego kodu `4cf1be6`, różniące się wyłącznie ustawieniem `MaxIdleConns` (5 albo 10 przy `MaxOpenConns = 10`). Wykonano sześć scenariuszy po 20 s przy 50 i 100 klientach.
+
+| Miara | Przed: MaxIdle = 5 | Po: MaxIdle = 10 |
+| --- | ---: | ---: |
+| Żądania w długim teście | 644 987 | 752 393 |
+| Błędy | 70 415 (10,9%) | 0 |
+| Maksymalna liczba gniazd TIME_WAIT do MySQL | 19 787 | 0 |
+| RPS `/api/auth/me` przy 50 klientach | 6867 | 7999 |
+| RPS `/api/events` przy 50 klientach | 3236 | 3445 |
+| RPS `/api/admin/events` przy 50 klientach | 5267 | 5518 |
+
+Zbyt mała liczba utrzymywanych bezczynnych połączeń prowadziła do ich częstego zamykania i otwierania, a w dłuższym teście do wyczerpania portów systemu Windows i odpowiedzi 503. Zrównanie limitów do 10 usunęło te błędy w badanym obciążeniu. Najistotniejszym efektem jest stabilność, a nie tylko wzrost RPS. Konfiguracja znajduje się w [`database.go`](backend/internal/database/database.go).
+
+#### 7.5.4. Wyniki pozostałych pomiarów
+
+Wybrane odczyty i zapisy na `4cf1be6`:
+
+| Operacja | Klienci | RPS | p50 [ms] | p95 [ms] | Błędy |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Lista ogłoszeń | 50 | 6135 | 6,8 | 18,6 | 0 |
+| Ogłoszenia z filtrem ceny | 50 | 3877 | 10,0 | 32,3 | 0 |
+| Terminy przetargów | 50 | 3824 | 10,1 | 32,5 | 0 |
+| Dokumenty | 50 | 7333 | 6,4 | 10,4 | 0 |
+| Lista wniosków mieszkańca | 50 | 4607 | 10,4 | 16,1 | 0 |
+| Formularz kontaktowy | 50 | 2359 | 16,0 | 54,5 | 0 |
+| Wniosek z załącznikiem 100 kB | 20 | 194 | 88,2 | 224,9 | 0 |
+| Wniosek z załącznikiem 900 kB | 10 | 39 | 263,0 | 418,5 | 0 |
+| Logowanie | 1 | 5 | 202,6 | 208,6 | 0 |
+| Logowanie | 20 | 50 | 379,4 | 492,3 | 0 |
+
+KAN-59 raportuje około 2,1 mln żądań do `4cf1be6` bez błędów i p95 list ≤ 39 ms przy 50 klientach (TS-054 zaliczony). Nie obejmuje to celowo pogorszonej konfiguracji puli z błędami. Dziewięć stron obsługiwanych przez Next.js przy 20 klientach miało p95 od 13 do 60 ms. Wyższy koszt logowania wynika m.in. z bcrypt (koszt 12); progu dla prostych odczytów nie stosuje się bez uzasadnienia do kosztownych zapisów i logowania.
+
+W dodatkowym raporcie na Linux przy 20 klientach p95 wynosiło 2,02 ms dla health, 5,09 ms dla wydarzeń, 4,69 ms dla ogłoszeń i 8,26 ms dla dokumentów; 3000 żądań w każdym profilu bez błędów. Przy 100 klientach lista wydarzeń osiągnęła p95 52 ms. Wynik dotyczy zmodyfikowanej kopii `67b32e8`, innego sprzętu, konfiguracji i zbioru danych, dlatego nie porównuje się go bezpośrednio z pomiarami Windows.
+
+#### 7.5.5. Ograniczenia i wnioski
+
+Czas zmiany miesiąca w kalendarzu przy około 500 imprezach wynosił 627 ms (mediana). W kopii testowej po przeniesieniu konstrukcji `Intl.DateTimeFormat` poza wielokrotnie wywoływaną funkcję `warsawDate` zmalał do 63 ms; przy około 50 imprezach z 134 do 21 ms. Wyniki potwierdzają skuteczność proponowanej optymalizacji, ale KAN-61 nadal oznacza B-59-1 jako nieusunięty w repozytorium. Kalendarz pobiera też całą historię wydarzeń (13 żądań i ok. 237 kB przy badanym zbiorze).
+
+Końcowy KAN-61 potwierdził przy 50 i 100 klientach brak błędów w teście puli i zero gniazd TIME_WAIT. Nie podano pełnego nowego zestawu p95/RPS dla wszystkich modułów `8bd4087`, więc szczegółowe pomiary pozostają wynikami historycznymi. Badania wykonano lokalnie; nie oceniano długotrwałej pracy produkcyjnej ani opóźnień rzeczywistej sieci. Dalsze działania: zastosować sprawdzoną poprawkę formatera, ograniczyć pobieranie kalendarza do wybranego miesiąca i powtórzyć pomiary na jednej wersji.
+
+**Dowody:** [KAN-52][qa52], [KAN-59][qa59], [KAN-61][qa61], [raport linuksowy](docs/WYNIKI.md), [generator Go](docs/wyniki/loadgen/main.go).
+
+### 7.6. Debugowanie aplikacji
+
+#### 7.6.1. Metodyka
+
+Debugowanie prowadzono na odtwarzalnych przypadkach: ustalano warunki wystąpienia błędu, porównywano wynik oczekiwany z rzeczywistym, analizowano odpowiedzi HTTP i logi, identyfikowano przyczynę w kodzie lub bazie, a następnie wykonywano test po zmianie. Rozróżniano poprawki wdrożone do repozytorium od poprawek sprawdzonych wyłącznie na lokalnych kopiach.
+
+#### 7.6.2. Przypadek B-58-1 – błędna odpowiedź 404 podczas zarządzania dokumentem
+
+**Odtworzenie:** administrator otwiera `/admin/tresci` w dwóch kartach. W pierwszej wycofuje dokument, w drugiej bez odświeżania ponawia wycofanie tego samego dokumentu. Oczekiwano powodzenia, ponieważ dokument już ma żądany stan. Otrzymano 204 w pierwszej karcie i 404 w drugiej oraz komunikat o braku dokumentu, mimo że istnieje. Analogiczny problem występuje przy zapisie niezmienionych danych dokumentu.
+
+**Analiza przyczyny:** w KAN-60 kolejno sprawdzono identyfikator dokumentu, stan sesji, uprawnienia, zapytanie SQL i istnienie rekordu. Poniżej fragmenty odtworzonych w raporcie logów:
+
+```text
+PATCH /api/admin/content/documents/2/publication → 204
+PATCH /api/admin/content/documents/2/publication → 404
+Rows matched: 1  Changed: 0  RowsAffected=0
+```
+
+W obu wywołaniach zapytanie `UPDATE` było identyczne. Przy domyślnej konfiguracji sterownik MySQL zwraca liczbę zmienionych wierszy. Kod `content.go` błędnie interpretuje `RowsAffected = 0` jako brak dokumentu, choć może to oznaczać brak zmiany istniejącego rekordu. Atrapa SQL nie odwzorowała tego przypadku w testach jednostkowych.
+
+**Proponowana i sprawdzona poprawka:** ustawienie w `database.Open` parametru `cfg.ClientFoundRows = true`, aby sterownik zwracał liczbę dopasowanych wierszy. Alternatywą jest sprawdzenie istnienia dokumentu osobnym zapytaniem przy zerowej wartości. Zespół QA przejrzał pozostałe użycia `RowsAffected` i wykonał testy regresji, ponieważ zmiana ustawienia wpływa na całą aplikację.
+
+| Sprawdzenie | Przed | Po poprawce na kopii |
+| --- | --- | --- |
+| Ponowne wycofanie/publikacja | 404 | 204 |
+| Zapis bez zmian | 404 | 204 |
+| Dokument rzeczywiście nieistniejący | 404 | 404 |
+| Testy Go z bazą i testami defektów | 167 zaliczonych, 4 niezaliczone | 169 zaliczonych, 2 niezaliczone |
+| Dwie karty przeglądarki | Nieprawidłowy komunikat | Poprawny komunikat i odświeżona lista |
+
+Poprawkę przetestowano na kopii `4cf1be6`; nie została wdrożona w `8bd4087` według KAN-61. Dwa pozostałe niezaliczone przypadki po eksperymentalnej poprawce dotyczą pustego pliku i nadmiernej długości nazwy dokumentu. Zrzuty przed i po zmianie znajdują się w [KAN-60][qa60].
+
+#### 7.6.3. Pozostałe istotne przypadki i stan po regresji
+
+| ID | Przyczyna / objaw | Poprawka lub rezultat końcowy |
+| --- | --- | --- |
+| BUG-08…13 | Historyczne problemy z walidacją Unicode, stroną główną, pulą połączeń, ładowaniem, logami i menu. | KAN-52 potwierdził naprawę wszystkich sześciu defektów; regresje `qabugs` zaliczone również w KAN-61. |
+| N-1 | Brak handlerów czatu i niepoprawny pakiet Go uniemożliwiały kompilację `67b32e8`. | `8bd4087` kompiluje się, czat i inwestycje sprawdzono w całości. |
+| N-2 | Brak danych startowych struktury, historii i dokumentów po czystej instalacji. | Dane dodano do `seed.sql`; instalacja końcowa zaliczona. |
+| N-3, N-4 | Nieprecyzyjny lokator Playwright i brak oczekiwania na asynchroniczną listę. | Poprawiono testy; 47/47 w końcowej regresji. |
+| B-55-1…4 | Błędy metadanych formularza dokumentu, pobierania ukrytych plików, kodowania nazwy i podglądu. | Naprawione; weryfikacja wykonana w przeglądarce i API. |
+| B-55-5/6 | Tytuły kart i utrwalanie filtrów w adresie. | Poprawki obecne w kodzie, KAN-61 nie potwierdził obu w pełni w przeglądarce. |
+| B-56-1, U-56-1 | Limit pakietu MySQL blokował załączniki powyżej ok. 1 MiB. | Problem złagodzono instrukcją 16 MiB i komunikatem; 78/78 przy prawidłowej konfiguracji. |
+| B-57-1 | Współbieżne żądania omijały limit czatu. | Blokada wiersza autora w transakcji; 20 prób → 10 zapisanych i 10 odrzuconych. |
+| B-57-2…4 | Kategorie i legenda kalendarza, nieprawidłowe prezentowanie unieważnionych przetargów i nadmiarowe pobieranie historii. | Otwarte. |
+| B-58-2/3 | Pusty plik powoduje 503; nadmiernie długa nazwa pliku jest ucinana lub powoduje 503. | Otwarte; odtwarzane testami defektów. |
+| B-58-4 | Nieidempotentne migracje SQL. | Otwarte dla 011 i 013. |
+| B-59-1 | Wielokrotne tworzenie formatera dat obciąża przeglądarkę. | Poprawka sprawdzona na kopii (627 → 63 ms), nadal otwarta w `8bd4087`. |
+| B-62-1 | Nieistniejąca strona wyświetla widok 404, zwracając HTTP 200. | Otwarty; prawdopodobny wpływ strumieniowania i `loading.tsx`, przyczyny nie potwierdzono eksperymentalnie. |
+
+**Wnioski:** debugowanie z użyciem logów i testów integracyjnych pozwoliło wykazać konkretne przyczyny problemów oraz skuteczność poprawek. Szczególnej uwagi wymagają B-58-1 i B-59-1, dla których istnieją sprawdzone rozwiązania, ale nie ma potwierdzenia ich wdrożenia. Nie używano debugera krokowego Delve; w KAN-60 wykorzystano log backendu, `general_log` MariaDB oraz tymczasowy log diagnostyczny. Log zapytań włączono jedynie na czas badania.
+
+**Dowody:** [KAN-52][qa52], [KAN-55][qa55], [KAN-56][qa56], [KAN-57][qa57], [KAN-58][qa58], [KAN-59][qa59], [KAN-60][qa60], [KAN-61][qa61], [KAN-62][qa62], [raport linuksowy](docs/WYNIKI.md).
+
+### 7.7. Narzędzia wspierające analizę dynamiczną i zasady ich doboru
+
+#### 7.7.1. Narzędzia rzeczywiście wykorzystane
+
+| Narzędzie | Zastosowanie i uzasadnienie wyboru |
+| --- | --- |
+| `go test`, `testing`, `httptest` | Uruchamianie testów i podtestów, sprawdzanie handlerów; narzędzia wbudowane w Go, łatwe do powtarzania. |
+| `go-sqlmock` 1.5.2 | Izolacja logiki od serwera SQL, kontrola zapytań i symulacja błędów; bez instalowania bazy dla jednostek. |
+| `go test -race`, `-fuzz`, `-cover`, `go tool cover` | Wykrywanie wyścigów danych, nietypowych danych wejściowych i niepokrytego kodu; udokumentowane w przebiegach historycznych. |
+| `go vet`, TypeScript (`tsc --noEmit`) | Uzupełniająca analiza statyczna kodu i typów; szybka kontrola przed uruchomieniem. |
+| `node:test`, Node.js i skrypty `.mjs` | Dodatkowe testy frontendu, API i generowanie obciążenia; proste uruchomienie w środowisku już używanym przez Next.js. |
+| MySQL/MariaDB i klient SQL | Rzeczywista weryfikacja ograniczeń, transakcji, blokad, migracji i zależności od konfiguracji XAMPP. |
+| Playwright 1.64.1, Chrome/Chromium | Automatyzacja ścieżek użytkowników, niezależnych sesji, żądań HTTP i różnych rozmiarów ekranu; istniejąca konfiguracja projektu. |
+| Bash, `curl`, `smoke-api.sh` | Czytelne próby API i weryfikacja kodów HTTP bez rozbudowanych zależności w dodatkowym stanowisku Linux. |
+| Generator Node.js (QA) i Go (`loadgen`) | Lokalny pomiar RPS, percentyli i błędów; dostosowanie scenariuszy do konkretnego API i łatwe porównania A/B. |
+| Logi Go, `X-Request-ID`, log zapytań MariaDB | Powiązanie żądania z błędem serwera i SQL oraz ustalenie przyczyny defektu bez rozbudowanego debugera. |
+| Git, `diff` i `file` | Identyfikacja wersji, porównanie zmian, lokalizacja nieprawidłowych plików i diagnoza kodowania. |
+| Excel – macierz wymagań | Powiązanie 52 wymagań z 60 scenariuszami, stanami, dowodami i zadaniami QA; formuły aktualizują podsumowanie. |
+
+#### 7.7.2. Narzędzia rozważane, niewykorzystane w opisanych badaniach
+
+| Narzędzie | Możliwe zastosowanie | Powód niewykorzystania |
+| --- | --- | --- |
+| k6, JMeter, hey | Zaawansowane profile obciążenia i raportowanie | Lokalne generatory Go i Node.js wystarczały do badania przyjętych scenariuszy; brak potwierdzonego użycia tych narzędzi. |
+| Delve | Debugowanie krokowe Go, punkty przerwania i inspekcja zmiennych | Nie było zainstalowane na stanowisku KAN-60; wystarczyły logi i zapytania SQL. |
+| pprof | Profilowanie CPU i pamięci | Przydatne do dalszej analizy obciążenia; nie udokumentowano wykonania profilu. |
+| Testcontainers / Docker Compose | Powtarzalne środowisko z izolowaną bazą | Projekt nie zawiera konfiguracji kontenerów; użyto lokalnej MariaDB/XAMPP i osobnych baz. |
+| OWASP ZAP | Rozszerzona automatyzacja badań bezpieczeństwa aplikacji webowej | Nie przeprowadzano audytu tym narzędziem; kontrolę dostępu i walidację sprawdzono testami API. |
+
+Podstawowymi kryteriami doboru były zgodność z technologiami projektu, powtarzalność, możliwość automatyzacji i zdolność wykrywania błędów na właściwym poziomie. Atrapy SQL umożliwiają szybkie testy jednostkowe, ale nie zastępują MariaDB w badaniu transakcji. Playwright sprawdza cały przepływ i interfejs, lecz wymaga działających komponentów i odpowiednich kont. Proste generatory są wystarczające do lokalnej oceny optymalizacji, natomiast dodatkowe narzędzia mogą rozszerzyć przyszłe badania (np. o długotrwałe obciążenie i profilowanie).
+
+**Dowody:** [KAN-51][qa51], [KAN-58][qa58], [KAN-59][qa59], [KAN-60][qa60], [konfiguracja Go](backend/go.mod), [konfiguracja frontendu](frontend/package.json), [konfiguracja Playwright](frontend/playwright.config.ts), [raport linuksowy – S7](docs/WYNIKI.md#s7-narzędzia-i-zasady-ich-doboru).
+
+### 7.8. Podsumowanie wyników analizy dynamicznej
+
+| Obszar | Stan końcowy / najnowszy udokumentowany wynik |
+| --- | --- |
+| Kompilacja i kontrola statyczna | `8bd4087`: Go build, go vet, typecheck oraz produkcyjny build bez błędów. |
+| Testy jednostkowe Go | 178/178 w KAN-61; osobne testy defektów bazy niezaliczone. |
+| Integracja API | 376/379 przy 16 MiB; 3 testy do aktualizacji. |
+| Integracja z bazą | 16/16 głównych testów; 4 niezaliczone przypadki defektów. |
+| Integracja czatu | 4/4 w KAN-61. |
+| Playwright | 47/47 w dwóch przebiegach KAN-61; KAN-62: 46 zaliczonych, 1 pominięty. |
+| Macierz wymagań | 48/52 zaimplementowane, 3 częściowe, 1 brak. |
+| Macierz scenariuszy | 57/60 zaliczonych (95%), 2 niezaliczone, 1 zablokowany; stan po KAN-62. |
+| Wydajność | Historycznie p95 list ≤ 39 ms przy 50 klientach; końcowa regresja puli 50/100 klientów bez błędów. |
+| Instalacja | KAN-62: uruchomienie świeżego klonu według README przy już zainstalowanych Go, Node.js i XAMPP; zaliczone z uwagami. |
+| Demonstracja | 33/33 ekranów zweryfikowanych na produkcyjnym buildzie `8bd4087`. |
+
+Analiza potwierdza działanie głównych funkcji aplikacji i współpracę jej warstw. Końcowa regresja wykazała naprawę wcześniejszych problemów uniemożliwiających budowę backendu, obsługę dokumentów i pełne testowanie czatu. Mimo pozytywnego wyniku większości scenariuszy nie uzyskano pełnej zgodności wszystkich wymagań.
+
+Najważniejsze dalsze działania:
+
+1. Wdrożyć i ponownie zweryfikować poprawki B-58-1 i B-59-1; uzupełnić walidację plików dokumentów.
+2. Usunąć problemy z ponownym wykonywaniem migracji 011 i 013.
+3. Uzupełnić brakujące kategorie i wpisy kalendarza oraz poprawić jego legendę i pobieranie danych.
+4. Zaktualizować trzy przypadki API `kan55`, rozszerzyć pokrycie testami nowych modułów i sprawdzić kod HTTP nieistniejących stron.
+5. Uzupełnić instrukcję testową o zmienne drugiego mieszkańca i po zmianach powtórzyć regresję na jednej, jednoznacznie oznaczonej wersji.
+
+**Materiały dowodowe:** pełna lista raportów i macierz znajdują się w [indeksie załączników QA](docs/qa/README.md). Oryginalne raporty zawierają zestawienia wyników, wybrane fragmenty logów oraz zrzuty ekranów. Nie dostarczono osobno kompletu surowych logów z katalogów `wyniki_KAN-*`, całego zewnętrznego pakietu `testy_qa/pakiet`, plików proponowanych patchy ani oryginalnych raportów v1/v2. Nie przypisuje się im fikcyjnych ścieżek ani nie przedstawia jako załączonych dowodów. Po ich udostępnieniu można uzupełnić załączniki i odnośniki do poszczególnych przebiegów.
+
+[qa51]: docs/qa/KAN-51_Raport_wersja_bazowa.docx
+[qa52]: docs/qa/KAN-52_Raport_regresja_BUG-08-13.docx
+[qa53]: docs/qa/KAN-53_Raport_macierz_wymagan.docx
+[qa54]: docs/qa/KAN-54_Raport_konta_i_role.docx
+[qa55]: docs/qa/KAN-55_Raport_moduly_publiczne.docx
+[qa56]: docs/qa/KAN-56_Raport_e-mieszkaniec.docx
+[qa57]: docs/qa/KAN-57_Raport_czat_i_kalendarz.docx
+[qa58]: docs/qa/KAN-58_Raport_testy_i_integracja.docx
+[qa59]: docs/qa/KAN-59_Raport_wydajnosc.docx
+[qa60]: docs/qa/KAN-60_Raport_debugowanie.docx
+[qa61]: docs/qa/KAN-61_Raport_regresja_8bd4087.docx
+[qa62]: docs/qa/KAN-62_Raport_czyste_stanowisko.docx
+[matrix]: docs/qa/KAN-53_Macierz_wymagan.xlsx
+[screens]: docs/qa/Raport_Przeglad_Funkcji_Mirmilowo.docx
