@@ -4,7 +4,7 @@
 
 **Repozytorium:** `spoldzielnia_mieszkaniowa`  
 
-**Rodzaj:** Aplikacja internetowa dla współdzielni mieszkaniowej 
+**Rodzaj:** Aplikacja internetowa dla spółdzielni mieszkaniowej
 
 **Środowisko docelowe:** lokalne środowisko deweloperskie — backend Go, frontend Next.js oraz MySQL/MariaDB 
 
@@ -12,7 +12,13 @@
 
 **Zespół:** 12 osób  
 
-**Stan projektu:** etapy 1–6 i 8–11 wykonane; etapy 7 i 12 częściowo wykonane
+**Stan realizacji** — zakończono etapy 1–6, 8, 10 i 11. Etap 9 zakończono z uwagami. Etapy 7 i 12 zrealizowano częściowo.
+
+**Wersja projektu:** `f6cdeaf` — kod aplikacji identyczny z wersją `8bd4087` (porównanie zawartości obu archiwów, zob. [rozdział 7.1.1](#711-wersje-aplikacji-i-etapy-weryfikacji)).
+
+**Weryfikacja:** ostatnia udokumentowana regresja i próba instalacji dotyczą wersji `8bd4087` z 15 grudnia 2026 r. Raporty sporządzono 16 grudnia 2026 r. Zbiorcza macierz obejmuje także wcześniejsze wersje.
+
+[Uruchomienie](#6-instalacja-i-uruchamianie) • [Pokaz aplikacji](#681-demonstracja-aplikacji) • [Wyniki i ograniczenia](#78-podsumowanie-wyników-analizy-dynamicznej) • [Raporty QA](raporty-testow/) • [Macierz wymagań][matrix]
 
 ---
 
@@ -104,17 +110,17 @@
 
 ## 1. Opis projektu
 
-Spółdzielnia Mieszkaniowa „Mirmiłowo” to projekt aplikacji internetowej obsługującej **jedno fikcyjne osiedle mieszkaniowe**. Ma stanowić wspólne miejsce publikowania informacji o spółdzielni, ogłoszeń, dokumentów i terminów oraz umożliwiać mieszkańcom kontakt ze spółdzielnią i elektroniczną obsługę wybranych spraw.
+Aplikacja internetowa Spółdzielni Mieszkaniowej „Mirmiłowo” obsługuje **jedno fikcyjne osiedle**. Spółdzielnia publikuje w niej informacje, ogłoszenia, dokumenty i terminy. Mieszkańcy mogą kontaktować się z administracją, składać wnioski i śledzić stan swoich spraw.
 
 Aplikacja jest podzielona na dwa główne elementy: backend napisany w języku Go, który udostępnia API i obsługuje m.in. uwierzytelnianie oraz sesje, oraz frontend oparty na Next.js, React i TypeScript. Dane są przechowywane w bazie MySQL/MariaDB. Żądania przeglądarki do API są obsługiwane pod ścieżką `/api` przez Next.js, który przekazuje je do backendu Go.
 
-Docelowo aplikacja będzie przeznaczona dla trzech grup użytkowników: gości, zalogowanych mieszkańców i administratorów. Zakres dostępnych funkcji będzie zależeć od roli użytkownika.
+Z portalu korzystają goście, zalogowani mieszkańcy i administratorzy. Zakres dostępnych funkcji zależy od roli użytkownika i stanu konta.
 
-Projekt ma charakter dydaktyczny i jest przeznaczony do lokalnego uruchamiania. Nie zakłada wykorzystywania rzeczywistych danych mieszkańców. Planowany podpis za pomocą Profilu Zaufanego będzie **wyłącznie symulacją**, a nie integracją z usługą państwową.
+Projekt ma charakter dydaktyczny i służy do lokalnych demonstracji na fikcyjnych danych. Formularz wniosku umożliwia **symulację podpisu elektronicznego**. Aplikacja nie łączy się z usługą Profil Zaufany.
 
 ## 2. Aktualny stan realizacji
 
-Aplikacja Mirmiłowo znajduje się na końcowym etapie realizacji. Zaimplementowano wszystkie główne moduły portalu, wykorzystujące wspólną bazę danych MySQL/MariaDB oraz komunikację pomiędzy frontendem Next.js i backendem Go. Dostępne są funkcje publiczne, funkcje dla zalogowanych mieszkańców oraz panele administracyjne.
+Wszystkie główne moduły portalu korzystają ze wspólnej bazy MySQL/MariaDB i komunikują się z backendem Go za pośrednictwem Next.js. Zakres poszczególnych etapów oraz pozostałe ograniczenia opisano poniżej.
 
 Większość zaplanowanych funkcjonalności została wykonana i zweryfikowana w działającym środowisku. Nie wszystkie szczegółowe wymagania zostały jednak spełnione w pełnym zakresie, a końcowe testy wykazały pozostałe ograniczenia i usterki.
 
@@ -130,7 +136,7 @@ Większość zaplanowanych funkcjonalności została wykonana i zweryfikowana w 
 | 6 | Ogłoszenia: Wynajem | **Wykonany** – dostępne są listy i szczegóły ofert wynajmu, filtry rodzaju, powierzchni, ceny i dostępności oraz zarządzanie ofertami przez administratora. |
 | 7 | Kalendarz wydarzeń i terminów | **Częściowo wykonany** – kalendarz prezentuje wydarzenia kulturalne i terminy przetargów; nie obsługuje odrębnych wpisów administratora oraz dodatkowych kategorii terminów. |
 | 8 | Inwestycje | **Wykonany** – dostępne są publiczna lista i szczegóły inwestycji, statusy, postęp realizacji i filtrowanie oraz panel `/admin/inwestycje`. |
-| 9 | Strefa mieszkańca: Druki i wnioski, Statut i regulaminy | **Wykonany z uwagami** – katalogi dokumentów korzystają z bazy danych i umożliwiają filtrowanie, otwieranie lub pobieranie plików. Administrator zarządza dokumentami i ich publikacją; pozostają pojedyncze usterki obsługi plików i zapisu. |
+| 9 | Strefa mieszkańca: Druki i wnioski, Statut i regulaminy | **Wykonany z uwagami** – katalogi dokumentów korzystają z bazy danych i umożliwiają filtrowanie, otwieranie lub pobieranie plików. Administrator zarządza dokumentami i ich publikacją; pozostają pojedyncze usterki obsługi plików i zapisu, a dane startowe zawierają jedynie nagłówki dokumentów. |
 | 10 | Czat mieszkańców | **Wykonany** – aktywni mieszkańcy i administrator mogą korzystać ze wspólnego czatu z historią wiadomości i automatycznym odświeżaniem. Administrator może ukrywać i przywracać wiadomości. |
 | 11 | E-mieszkaniec | **Wykonany** – mieszkaniec może składać wnioski z załącznikami, korzystać z symulacji podpisu i śledzić historię statusów. Administrator obsługuje sprawy w panelu `/admin/wnioski`. |
 | 12 | Kontakt, integracja i testy końcowe | **Częściowo zakończony** – formularz kontaktowy i skrzynka administratora są zaimplementowane, wykonano testy integracyjne, funkcjonalne i wydajnościowe oraz niezależną próbę instalacji. Pozostają usterki i przypadki wymagające ponownej weryfikacji. |
@@ -165,14 +171,14 @@ W aktualnej wersji projektu dostępne są:
 - przeglądanie wydarzeń kulturalnych, przetargów i ofert wynajmu, wraz ze szczegółami, filtrami i stronicowaniem;
 - kalendarz prezentujący wydarzenia kulturalne i terminy przetargów w strefie `Europe/Warsaw`;
 - przeglądanie opublikowanych inwestycji z informacją o statusie i postępie realizacji;
-- katalogi druków i regulaminów z możliwością filtrowania, pobierania i – dla obsługiwanych formatów – otwierania dokumentów w przeglądarce. Dane demonstracyjne zawierają 5 dokumentów w bazie; dodatkowo w projekcie pozostaje 9 statycznych wzorów HTML;
+- katalogi druków i regulaminów z możliwością filtrowania, pobierania i – dla obsługiwanych formatów – otwierania dokumentów w przeglądarce. Dane demonstracyjne zawierają 5 dokumentów HTML z samym nagłówkiem w bazie; w projekcie znajduje się także 9 pełniejszych statycznych wzorów HTML;
 - formularz kontaktowy zapisujący wiadomości w bazie i przekazujący je do skrzynki administratora.
 
 **Funkcje mieszkańca i administratora:**
 
 - wspólny czat dla aktywnych mieszkańców i administratora, z historią wiadomości, odświeżaniem co około 5 sekund i ograniczeniem częstotliwości wysyłania wiadomości;
 - elektroniczne składanie wniosków z maksymalnie trzema załącznikami PDF, PNG lub JPEG o rozmiarze do 5 MiB każdy, kontrolą dostępu i walidacją plików;
-- symulacja podpisu Profilem Zaufanym, bez rzeczywistej integracji z usługą państwową i bez skutków prawnych;
+- opcjonalna symulacja podpisu elektronicznego bez integracji z Profilem Zaufanym i bez skutków prawnych;
 - śledzenie statusu własnych wniosków oraz historii jego zmian;
 - zarządzanie kontami, wydarzeniami, przetargami, ofertami wynajmu, inwestycjami, strukturą, historią i katalogami dokumentów przez administratora;
 - zarządzanie publikacją treści, moderacja czatu, obsługa wniosków oraz oznaczanie wiadomości kontaktowych jako obsłużonych.
@@ -193,7 +199,7 @@ W aktualnym zakresie projektu pozostają następujące ograniczenia i obszary wy
 - **Obsługa błędów:** dla wybranych nieistniejących adresów aplikacja wyświetla stronę błędu 404, ale zwraca kod HTTP 200.
 - **Testy automatyczne:** pomimo pozytywnych wyników podstawowych zestawów testów część przypadków regresyjnych nadal nie przechodzi lub wymaga aktualizacji; pokrycie kodu testami wymaga rozszerzenia.
 
-Końcowa weryfikacja wersji `8bd4087` przeprowadzona 16.12.2026 potwierdziła poprawną kompilację i uruchomienie aplikacji, współpracę jej komponentów oraz działanie większości scenariuszy użytkowników. Według aktualnego zestawienia 48 z 52 szczegółowych wymagań oznaczono jako zaimplementowane, 3 jako częściowo wykonane i 1 jako niezaimplementowane. Z 60 scenariuszy testowych 57 zakończono z wynikiem pozytywnym, 2 z wynikiem negatywnym, a 1 pozostaje zablokowany. Zestawienie obejmuje również wyniki zachowane z wcześniejszych wersji.
+Weryfikacja wersji `8bd4087` przeprowadzona 16.12.2026 potwierdziła poprawną kompilację i uruchomienie aplikacji, współpracę jej komponentów oraz działanie większości scenariuszy użytkowników. Według [zbiorczej macierzy][matrix] 48 z 52 szczegółowych wymagań oznaczono jako zaimplementowane, 3 jako częściowo wykonane i 1 jako niezaimplementowane. Z 60 scenariuszy testowych 57 zakończono z wynikiem pozytywnym, 2 z wynikiem negatywnym, a 1 pozostaje zablokowany. Zestawienie obejmuje również wyniki zachowane z wcześniejszych wersji.
 
 Główne moduły aplikacji są dostępne do lokalnego użytkowania i demonstracji. Pełne domknięcie zakresu funkcjonalnego oraz zapewnienie poprawności wszystkich przypadków wymaga usunięcia pozostałych usterek i ponownej weryfikacji. Szczegółowe wyniki, metodykę i wnioski przedstawiono w rozdziale 7.
 
@@ -218,7 +224,7 @@ Strona główna (`/`) stanowi punkt wejścia do portalu Spółdzielni Mieszkanio
 
 Menu nawigacyjne umożliwia przechodzenie między modułami. Podstrony związane ze spółdzielnią, ogłoszeniami i strefą mieszkańca są zgrupowane w rozwijanych sekcjach. Interfejs wykorzystuje responsywny układ Bootstrap; na mniejszych ekranach menu można rozwinąć za pomocą przycisku.
 
-Strona główna i publiczne podstrony nie wymagają logowania. Po zalogowaniu interfejs uwzględnia stan sesji, a administrator otrzymuje dodatkowe odnośniki do paneli administracyjnych. Strona logowania prowadzi również do rejestracji. Nieznane adresy obsługuje widok 404. Zachowano przekierowania dawnych adresów serwisu PHP, realizowane przez Next.js.
+Strona główna i publiczne podstrony nie wymagają logowania. Po zalogowaniu interfejs uwzględnia stan sesji, a administrator otrzymuje dodatkowe odnośniki do paneli administracyjnych. Strona logowania prowadzi również do rejestracji. Dla nieznanych adresów wyświetlany jest widok 404. W KAN-62 odpowiedź HTTP miała jednak kod 200 (B-62-1). Zachowano przekierowania dawnych adresów serwisu PHP, realizowane przez Next.js.
 
 **Zakres i ograniczenia:** kafelki są odnośnikami do modułów, a nie dynamicznym zestawieniem najnowszych rekordów z bazy. Nie wszystkie panele administratora mają osobny odnośnik w głównym menu — panele inwestycji i czatu są dostępne pod adresami podanymi w punktach 3.6 i 3.8.
 
@@ -231,7 +237,7 @@ Sekcja „Spółdzielnia” zawiera dwie publiczne podstrony:
 
 Treści są pobierane z bazy danych, odpowiednio z tabel `cooperative_structure` i `cooperative_history`, przez publiczne API `/api/content/structure` oraz `/api/content/history`. Przykładowe informacje można wprowadzić przez import pliku `database/seed.sql`.
 
-Administrator może w panelu `/admin/tresci` dodawać, usuwać i edytować pozycje struktury oraz historii, a następnie zapisać ich uporządkowaną listę. Zmiany są zapisywane w transakcji i stają się widoczne na publicznych stronach przy ponownym pobraniu danych.
+W panelu `/admin/tresci` administrator może dodawać, usuwać i edytować pozycje struktury oraz historii. Nowe pozycje trafiają na koniec listy. Zapis całej listy odbywa się w jednej transakcji. Zmiany widać na stronach publicznych po ponownym pobraniu danych.
 
 Przedstawione informacje mają charakter demonstracyjny i nie opisują rzeczywistej spółdzielni.
 
@@ -262,7 +268,7 @@ Moduł ogłoszeń udostępnia dwie publiczne listy: `/przetargi` i `/wynajem`. O
 | **Przetargi** (`TENDER`) | Tytuł, opis postępowania, termin składania ofert, status postępowania oraz dokumenty przetargowe. Filtrowanie według statusu i tego, czy termin jeszcze nie upłynął. |
 | **Wynajem** (`RENTAL`) | Tytuł, opis lokalu lub miejsca, dane kontaktowe, rodzaj najmu, opcjonalna powierzchnia i cena miesięczna oraz dostępność. Filtrowanie według rodzaju, dostępności i zakresów powierzchni oraz ceny. |
 
-Przetarg może posiadać status postępowania: ogłoszony, w toku, w ocenie, zakończony lub anulowany. Oferta wynajmu może dotyczyć lokalu, miejsca parkingowego lub pomieszczenia, a jej dostępność może być oznaczona jako dostępna, zarezerwowana albo wynajęta. Są to informacje o stanie oferty, niezależne od statusu publikacji.
+W filtrze przetargów dostępne są statusy „Ogłoszony”, „W toku”, „Ocena ofert”, „Rozstrzygnięty” i „Unieważniony”. Oferta wynajmu może dotyczyć lokalu, miejsca parkingowego lub pomieszczenia. Dostępność oferty określają etykiety „Dostępne”, „Zarezerwowane” i „Wynajęte”. Status publikacji ustala się osobno.
 
 Administrator zarządza ogłoszeniami w panelu `/admin/ogloszenia`. Może utworzyć ogłoszenie jako szkic (`DRAFT`), edytować jego treść, opublikować (`PUBLISHED`) lub wycofać opublikowany wpis do archiwum (`ARCHIVED`). Publiczne listy i szczegóły pokazują wyłącznie opublikowane ogłoszenia. Dokumenty przetargowe są przechowywane jako metadane i odnośniki w tabeli `announcement_documents`; endpoint pobierania sprawdza publikację i przynależność dokumentu do przetargu.
 
@@ -274,14 +280,16 @@ Publiczny kalendarz (`/kalendarz`) przedstawia miesięczny widok ważnych wydarz
 
 Kalendarz łączy dane z dwóch źródeł:
 
-| Kategoria | Kolor | Źródło |
+| Kategoria | Kolor w legendzie | Źródło |
 | --- | --- | --- |
 | Imprezy kulturalne | Zielony | Opublikowane wydarzenia z `/api/events`, nadchodzące i archiwalne. |
 | Terminy przetargów | Czerwony | Terminy opublikowanych przetargów z `/api/calendar/announcement-deadlines`. |
 
 Legenda opisuje kategorie zarówno kolorem, jak i tekstem. Kliknięcie wpisu prowadzi do szczegółów wydarzenia lub przetargu. Wydarzenia wielodniowe są uwzględniane w poszczególnych dniach ich trwania. Frontend pobiera strony danych, usuwa powtórzone wydarzenia i uwzględnia strefę `Europe/Warsaw`. Zmiany publikacji lub terminów w odpowiednich panelach administracyjnych są uwzględniane po ponownym pobraniu kalendarza.
 
-**Ograniczenie względem F6:** aktualna wersja nie posiada odrębnych wpisów dla spraw pilnych, terminów składania wniosków, ankiet ani pozostałych ręcznie dodawanych terminów. Nie ma osobnej tabeli i panelu edycji kalendarza. Wymaganie jest więc zrealizowane w zakresie wydarzeń kulturalnych i terminów przetargów, a nie wszystkich kategorii wymienionych w pliku wymagań.
+**Ograniczenia kalendarza (F6)**
+
+Kalendarz obsługuje dwie z pięciu przewidzianych kategorii. Brakuje odrębnych wpisów dla spraw pilnych, terminów składania wniosków oraz ankiet. Administrator nie ma osobnego edytora terminów. Kafelek na stronie głównej wspomina o sprawach pilnych, choć ta kategoria pozostaje niedostępna. W teście TS-038 stwierdzono również różnicę między odcieniem czerwieni w legendzie i na wpisach przetargów.
 
 ### 3.6. Inwestycje
 
@@ -311,7 +319,7 @@ Użytkownik może wyszukiwać dokumenty według nazwy, opisu lub kategorii oraz 
 
 Administrator zarządza katalogami w panelu `/admin/tresci`: dodaje pliki, edytuje metadane, opcjonalnie podmienia zawartość pliku, publikuje, ukrywa oraz usuwa dokumenty. Dane i zawartość plików są zapisywane w tabeli `content_documents`. Dozwolone formaty to PDF, HTML, DOC, DOCX, ODT, TXT i RTF, a maksymalny rozmiar pojedynczego pliku wynosi 10 MiB.
 
-Plik `seed.sql` zawiera pięć opublikowanych demonstracyjnych dokumentów HTML. W repozytorium pozostaje również dziewięć statycznych wzorów HTML w `frontend/public/dokumenty/`; aktualny katalog nie pobiera listy z tego katalogu, lecz z bazy danych.
+Po imporcie `database/seed.sql` w bazie znajduje się pięć opublikowanych plików HTML. Każdy zawiera tylko nagłówek z tytułem, co pozwala sprawdzić podgląd i pobieranie pliku. Dziewięć pełniejszych wzorów HTML znajduje się w katalogu [frontend/public/dokumenty](frontend/public/dokumenty/). Interfejs wyświetla zawartość bazy. Aby pokazać pełną treść wzoru, administrator może podmienić plik w panelu `/admin/tresci`.
 
 **Ograniczenia:** nie ma odrębnej kategorii dostępności „tylko dla mieszkańców”. Dokumenty katalogowe są opublikowane albo ukryte. Prywatne załączniki wniosków stanowią inny zasób i podlegają kontroli właściciela, opisanej w punkcie 3.9.
 
@@ -395,7 +403,7 @@ Stan konta jest niezależny od roli. Dostęp do funkcji prywatnych wymaga ważne
 | Zmiana statusu wniosku | Brak | Brak | Tak |
 | Zarządzanie wydarzeniami | Brak | Brak | Dodawanie, edycja, publikacja, ukrywanie i usuwanie |
 | Zarządzanie ogłoszeniami i inwestycjami | Brak | Brak | Dodawanie, edycja, publikacja i ukrywanie |
-| Zarządzanie strukturą i historią | Brak | Brak | Dodawanie, edycja, usuwanie i porządkowanie pozycji |
+| Zarządzanie strukturą i historią | Brak | Brak | Dodawanie, edycja i usuwanie pozycji |
 | Zarządzanie katalogiem dokumentów | Brak | Brak | Dodawanie, edycja, publikacja, ukrywanie, pobieranie i usuwanie |
 | Akceptacja lub odrzucenie rejestracji | Brak | Brak | Tak, dla oczekującego konta mieszkańca |
 | Odczyt skrzynki kontaktowej i oznaczanie wiadomości jako obsłużonych | Brak | Brak | Tak |
@@ -424,7 +432,7 @@ Administrator otwiera `/admin/uzytkownicy`, przegląda konta mieszkańców, korz
 | `active` | Konto zatwierdzone lub utworzone jako aktywne przez narzędzie konsolowe. | Dostęp zgodnie z rolą po poprawnym zalogowaniu. |
 | `rejected` | Rejestracja została odrzucona. | Niedostępne; po podaniu prawidłowych danych logowania użytkownik otrzymuje informację o odrzuceniu. |
 
-W obecnym schemacie nie istnieje status `blocked` opisany w dokumencie wzorcowym. Panel nie obsługuje zmiany przyznanej roli, ponownego aktywowania odrzuconych kont ani blokowania kont. Rejestracja nie zbiera nazwy wyświetlanej ani adresu lokalu, więc aplikacja nie prowadzi automatycznej weryfikacji prawa do zamieszkania na osiedlu.
+Schemat kont nie przewiduje statusu `blocked`. Panel nie obsługuje zmiany przyznanej roli, ponownego aktywowania odrzuconych kont ani blokowania kont. Rejestracja nie zbiera nazwy wyświetlanej ani adresu lokalu, więc aplikacja nie prowadzi automatycznej weryfikacji prawa do zamieszkania na osiedlu.
 
 **Tworzenie kont przez narzędzie konsolowe**
 
@@ -458,11 +466,11 @@ Sesja:
 
 W przypadku wygaśnięcia sesji użytkownik musi zalogować się ponownie. Interfejs uzyskuje aktualny stan użytkownika przez `GET /api/auth/me`, a logowanie i wylogowanie realizują odpowiednio `POST /api/auth/login` i `POST /api/auth/logout`.
 
-W odróżnieniu od szerszego opisu w dokumencie wzorcowym aktualny kod nie korzysta z Argon2id, nie migruje do niego hashy bcrypt i nie udostępnia samodzielnej zmiany hasła. Informacje techniczne dotyczące architektury i zabezpieczeń uzupełnia rozdział 5.
+Aplikacja używa funkcji bcrypt i nie udostępnia samodzielnej zmiany hasła. Szczegóły techniczne opisano w [rozdziale 5.7](#57-uwierzytelnianie-sesje-i-bezpieczeństwo).
 
 ## 5. Technologie i struktura projektu
 
-Rozdział przedstawia stan kodu zawartego w aktualnym archiwum `spoldzielnia_mieszkaniowa-main (1).zip` (pliki z 15.12.2026). Wersje technologii, struktura katalogów, schemat bazy i dostępne operacje API zostały ustalone na podstawie plików źródłowych i konfiguracyjnych. Zachowano zakres techniczny wcześniejszego opracowania, odpowiadający zadaniu W3. W razie rozbieżności z README lub materiałami opisowymi pierwszeństwo ma aktualny kod. Opis jest wynikiem analizy statycznej; nie stanowi potwierdzenia pomyślnego uruchomienia ani wykonania testów tej wersji.
+Rozdział przedstawia architekturę, zależności, strukturę danych i operacje API na podstawie kodu źródłowego oraz plików konfiguracyjnych. Wersje użyte w poszczególnych badaniach podano osobno w [rozdziale 7.1](#71-cel-zakres-i-środowisko-testowe).
 
 ### 5.1. Technologie
 
@@ -472,11 +480,11 @@ Rozdział przedstawia stan kodu zawartego w aktualnym archiwum `spoldzielnia_mie
 | `net/http`, `encoding/json`, `database/sql` | Biblioteka standardowa Go: routing według metody i ścieżki, obsługa HTTP/JSON, zapytania SQL i transakcje. |
 | Next.js `16.4.6` | Framework frontendowy z App Router: trasy, layout, renderowanie stron oraz przekazywanie `/api/*` do Go przez rewrites. |
 | React / React DOM `19.3.1` | Komponenty interfejsu, formularze, stan sesji i reaktywne aktualizacje widoków. |
-| TypeScript `5.9.3` | Typowanie komponentów, danych API, parametrów i formularzy; weryfikacja typów przed kompilacją. |
+| TypeScript `5.9.3` | Typowanie komponentów, danych API, parametrów i formularzy; kontrola typów w procesie budowania oraz za pomocą `npm run typecheck`. |
 | Bootstrap `5.3.8` | Siatka responsywna, nawigacja, przyciski, tabele, formularze i karty. |
 | CSS | Własne style w `frontend/app/globals.css`, uzupełniające Bootstrap. Nie jest to osobny numerowany pakiet projektu. |
 | Node.js / npm | Środowisko i menedżer pakietów frontendu; `engines.node` wskazuje minimum `20.9.0`. Dokładne wersje zainstalowanych Node.js i npm nie są zadeklarowane. |
-| MySQL 8 / MariaDB | Relacyjny silnik bazy danych. Schemat SQL wykorzystuje InnoDB, `utf8mb4`, klucze, indeksy i ograniczenia integralności. README wskazuje MySQL 8 lub MariaDB, bez potwierdzonej wersji konkretnej instalacji. |
+| MySQL 8 / MariaDB | Relacyjny silnik bazy danych. Schemat SQL wykorzystuje InnoDB, `utf8mb4`, klucze, indeksy i ograniczenia integralności. README wskazuje MySQL 8 lub MariaDB, bez określenia konkretnej wersji instalacji. Wersje użyte w testach podano w rozdziale 7.1.2. |
 | `github.com/go-sql-driver/mysql` `v1.10.1` | Sterownik umożliwiający Go komunikację z MySQL/MariaDB przez `database/sql`. |
 | `golang.org/x/crypto` `v0.58.0` | Wykorzystywana biblioteka bcrypt do haszowania i porównywania haseł. |
 | `golang.org/x/term` `v0.47.0` | Ukryte wprowadzanie hasła w narzędziu konsolowym `create-user`. |
@@ -487,13 +495,13 @@ Rozdział przedstawia stan kodu zawartego w aktualnym archiwum `spoldzielnia_mie
 | XAMPP (opcjonalnie) | Może dostarczyć lokalny serwer MySQL/MariaDB i Apache dla phpMyAdmin. Nie uruchamia aplikacji Go ani Next.js. |
 | phpMyAdmin (opcjonalnie) | Import schematu i migracji oraz lokalna administracja bazą; w projekcie nie ustalono wersji narzędzia. |
 
-**Źródła wersji:** `backend/go.mod`, `backend/go.sum`, `frontend/package.json` i `frontend/package-lock.json` (`lockfileVersion: 3`). Wersje wymienionych bezpośrednich zależności frontendu są takie same w manifeście i pliku blokady. `go.sum` przechowuje sumy kontrolne modułów. Są to wersje zadeklarowane w projekcie, nie odczyt z faktycznie uruchomionego środowiska.
+Wersje zależności ustalono na podstawie plików `backend/go.mod`, `backend/go.sum`, `frontend/package.json` i `frontend/package-lock.json` (`lockfileVersion: 3`). Wersje wymienionych bezpośrednich zależności frontendu są takie same w manifeście i pliku blokady. `go.sum` przechowuje sumy kontrolne modułów. Są to wersje zadeklarowane w projekcie, nie odczyt z faktycznie uruchomionego środowiska.
 
 Projekt nie wymaga PHP, Apache, Composer ani Docker Compose. Kalendarz i czat korzystają z komponentów React oraz zwykłych żądań HTTP — bez osobnej biblioteki kalendarza i bez WebSocketów. Ścieżki kompatybilności `/index.php` i `/src/logout.php` obsługują pliki TSX w Next.js, nie kod PHP.
 
 ### 5.2. Aktualna struktura plików
 
-Zestawienie przedstawia pełne drzewo plików dostarczonych w archiwum (w tym testy, konfigurację, dokumentację, pliki SQL i dokumenty demonstracyjne).
+Drzewo obejmuje wszystkie 184 pliki znajdujące się w repozytorium w wersji `f6cdeaf`: kod aplikacji, konfigurację, testy, pliki SQL, dokumentację i materiały zespołu QA. Nie uwzględnia lokalnie generowanych katalogów ani plików poza repozytorium.
 
 ```text
 spoldzielnia_mieszkaniowa-main/
@@ -593,138 +601,154 @@ spoldzielnia_mieszkaniowa-main/
 │       ├── smoke-api.sh
 │       └── loadgen/
 │           └── main.go
-└── frontend/
-    ├── .env.example
-    ├── next-env.d.ts
-    ├── next.config.ts
-    ├── package-lock.json
-    ├── package.json
-    ├── playwright.config.ts
-    ├── tsconfig.json
-    ├── app/
-    │   ├── globals.css
-    │   ├── layout.tsx
-    │   ├── loading.tsx
-    │   ├── not-found.tsx
-    │   ├── page.tsx
-    │   ├── [slug]/
-    │   │   └── page.tsx
-    │   ├── admin/
-    │   │   ├── czat/
-    │   │   │   └── page.tsx
-    │   │   ├── inwestycje/
-    │   │   │   └── page.tsx
-    │   │   ├── ogloszenia/
-    │   │   │   └── page.tsx
-    │   │   ├── tresci/
-    │   │   │   └── page.tsx
-    │   │   ├── uzytkownicy/
-    │   │   │   └── page.tsx
-    │   │   ├── wiadomosci/
-    │   │   │   └── page.tsx
-    │   │   ├── wnioski/
-    │   │   │   ├── page.tsx
-    │   │   │   └── [id]/
-    │   │   │       └── page.tsx
-    │   │   └── wydarzenia/
-    │   │       └── page.tsx
-    │   ├── czat/
-    │   │   └── page.tsx
-    │   ├── e-mieszkaniec/
-    │   │   └── page.tsx
-    │   ├── imprezy/
-    │   │   ├── loading.tsx
-    │   │   ├── page.tsx
-    │   │   └── [id]/
-    │   │       └── page.tsx
-    │   ├── index.php/
-    │   │   └── page.tsx
-    │   ├── inwestycje/
-    │   │   ├── page.tsx
-    │   │   └── [id]/
-    │   │       └── page.tsx
-    │   ├── kalendarz/
-    │   │   └── page.tsx
-    │   ├── login/
-    │   │   └── page.tsx
-    │   ├── ogloszenia/
-    │   │   ├── page.tsx
-    │   │   ├── [slug]/
-    │   │   │   └── page.tsx
-    │   │   └── id/
-    │   │       └── [id]/
-    │   │           └── page.tsx
-    │   ├── rejestracja/
-    │   │   └── page.tsx
-    │   ├── src/
-    │   │   └── logout.php/
-    │   │       └── page.tsx
-    │   ├── wnioski/
-    │   │   ├── page.tsx
-    │   │   ├── [id]/
-    │   │   │   └── page.tsx
-    │   │   └── nowy/
-    │   │       └── page.tsx
-    │   └── wyloguj/
-    │       └── page.tsx
-    ├── components/
-    │   ├── admin-announcements.tsx
-    │   ├── admin-chat.tsx
-    │   ├── admin-content.tsx
-    │   ├── admin-events.tsx
-    │   ├── admin-investments.tsx
-    │   ├── admin-messages.tsx
-    │   ├── admin-users.tsx
-    │   ├── announcement-pagination.tsx
-    │   ├── auth.tsx
-    │   ├── contact-form.tsx
-    │   ├── content-pages.tsx
-    │   ├── header.tsx
-    │   ├── login-form.tsx
-    │   ├── logout-button.tsx
-    │   ├── public-announcement-detail.tsx
-    │   ├── public-announcements.tsx
-    │   ├── public-calendar.tsx
-    │   ├── public-events.tsx
-    │   ├── public-investments.tsx
-    │   ├── register-form.tsx
-    │   ├── request-form.tsx
-    │   ├── resident-chat.tsx
-    │   └── resident-requests.tsx
-    ├── lib/
-    │   ├── announcements.ts
-    │   ├── api.ts
-    │   ├── calendar.ts
-    │   ├── chat.ts
-    │   ├── content.ts
-    │   ├── events.ts
-    │   ├── investments.ts
-    │   ├── requests.ts
-    │   └── routes.ts
-    ├── public/
-    │   └── dokumenty/
-    │       ├── druk-zgloszenie-awarii.html
-    │       ├── regulamin-lokali.html
-    │       ├── regulamin-ogrodow.html
-    │       ├── regulamin-porzadku-domowego.html
-    │       ├── statut.html
-    │       ├── wniosek-parking.html
-    │       ├── wniosek-remont.html
-    │       ├── wzor-wniosek-stolarka.html
-    │       └── zmiana-danych.html
-    └── tests/
-        ├── announcements.spec.ts
-        ├── api.spec.ts
-        ├── chat.spec.ts
-        ├── contact.spec.ts
-        ├── content.spec.ts
-        ├── events.spec.ts
-        ├── investments.spec.ts
-        ├── requests.spec.ts
-        └── routes.spec.ts
+├── frontend/
+│   ├── .env.example
+│   ├── next-env.d.ts
+│   ├── next.config.ts
+│   ├── package-lock.json
+│   ├── package.json
+│   ├── playwright.config.ts
+│   ├── tsconfig.json
+│   ├── app/
+│   │   ├── globals.css
+│   │   ├── layout.tsx
+│   │   ├── loading.tsx
+│   │   ├── not-found.tsx
+│   │   ├── page.tsx
+│   │   ├── [slug]/
+│   │   │   └── page.tsx
+│   │   ├── admin/
+│   │   │   ├── czat/
+│   │   │   │   └── page.tsx
+│   │   │   ├── inwestycje/
+│   │   │   │   └── page.tsx
+│   │   │   ├── ogloszenia/
+│   │   │   │   └── page.tsx
+│   │   │   ├── tresci/
+│   │   │   │   └── page.tsx
+│   │   │   ├── uzytkownicy/
+│   │   │   │   └── page.tsx
+│   │   │   ├── wiadomosci/
+│   │   │   │   └── page.tsx
+│   │   │   ├── wnioski/
+│   │   │   │   ├── page.tsx
+│   │   │   │   └── [id]/
+│   │   │   │       └── page.tsx
+│   │   │   └── wydarzenia/
+│   │   │       └── page.tsx
+│   │   ├── czat/
+│   │   │   └── page.tsx
+│   │   ├── e-mieszkaniec/
+│   │   │   └── page.tsx
+│   │   ├── imprezy/
+│   │   │   ├── loading.tsx
+│   │   │   ├── page.tsx
+│   │   │   └── [id]/
+│   │   │       └── page.tsx
+│   │   ├── index.php/
+│   │   │   └── page.tsx
+│   │   ├── inwestycje/
+│   │   │   ├── page.tsx
+│   │   │   └── [id]/
+│   │   │       └── page.tsx
+│   │   ├── kalendarz/
+│   │   │   └── page.tsx
+│   │   ├── login/
+│   │   │   └── page.tsx
+│   │   ├── ogloszenia/
+│   │   │   ├── page.tsx
+│   │   │   ├── [slug]/
+│   │   │   │   └── page.tsx
+│   │   │   └── id/
+│   │   │       └── [id]/
+│   │   │           └── page.tsx
+│   │   ├── rejestracja/
+│   │   │   └── page.tsx
+│   │   ├── src/
+│   │   │   └── logout.php/
+│   │   │       └── page.tsx
+│   │   ├── wnioski/
+│   │   │   ├── page.tsx
+│   │   │   ├── [id]/
+│   │   │   │   └── page.tsx
+│   │   │   └── nowy/
+│   │   │       └── page.tsx
+│   │   └── wyloguj/
+│   │       └── page.tsx
+│   ├── components/
+│   │   ├── admin-announcements.tsx
+│   │   ├── admin-chat.tsx
+│   │   ├── admin-content.tsx
+│   │   ├── admin-events.tsx
+│   │   ├── admin-investments.tsx
+│   │   ├── admin-messages.tsx
+│   │   ├── admin-users.tsx
+│   │   ├── announcement-pagination.tsx
+│   │   ├── auth.tsx
+│   │   ├── contact-form.tsx
+│   │   ├── content-pages.tsx
+│   │   ├── header.tsx
+│   │   ├── login-form.tsx
+│   │   ├── logout-button.tsx
+│   │   ├── public-announcement-detail.tsx
+│   │   ├── public-announcements.tsx
+│   │   ├── public-calendar.tsx
+│   │   ├── public-events.tsx
+│   │   ├── public-investments.tsx
+│   │   ├── register-form.tsx
+│   │   ├── request-form.tsx
+│   │   ├── resident-chat.tsx
+│   │   └── resident-requests.tsx
+│   ├── lib/
+│   │   ├── announcements.ts
+│   │   ├── api.ts
+│   │   ├── calendar.ts
+│   │   ├── chat.ts
+│   │   ├── content.ts
+│   │   ├── events.ts
+│   │   ├── investments.ts
+│   │   ├── requests.ts
+│   │   └── routes.ts
+│   ├── public/
+│   │   └── dokumenty/
+│   │       ├── druk-zgloszenie-awarii.html
+│   │       ├── regulamin-lokali.html
+│   │       ├── regulamin-ogrodow.html
+│   │       ├── regulamin-porzadku-domowego.html
+│   │       ├── statut.html
+│   │       ├── wniosek-parking.html
+│   │       ├── wniosek-remont.html
+│   │       ├── wzor-wniosek-stolarka.html
+│   │       └── zmiana-danych.html
+│   └── tests/
+│       ├── announcements.spec.ts
+│       ├── api.spec.ts
+│       ├── chat.spec.ts
+│       ├── contact.spec.ts
+│       ├── content.spec.ts
+│       ├── events.spec.ts
+│       ├── investments.spec.ts
+│       ├── requests.spec.ts
+│       └── routes.spec.ts
+└── raporty-testow/
+    ├── KAN-51_Raport_wersja_bazowa.docx
+    ├── KAN-52_Raport_regresja_BUG-08-13.docx
+    ├── KAN-53_Macierz_wymagan.xlsx
+    ├── KAN-53_Raport_macierz_wymagan.docx
+    ├── KAN-54_Raport_konta_i_role.docx
+    ├── KAN-55_Raport_moduly_publiczne.docx
+    ├── KAN-56_Raport_e-mieszkaniec.docx
+    ├── KAN-57_Raport_czat_i_kalendarz.docx
+    ├── KAN-58_Raport_testy_i_integracja.docx
+    ├── KAN-59_Raport_wydajnosc.docx
+    ├── KAN-60_Raport_debugowanie.docx
+    ├── KAN-61_Raport_regresja_8bd4087.docx
+    ├── KAN-62_Raport_czyste_stanowisko.docx
+    ├── Raport_Przeglad_Funkcji_Mirmilowo.docx
+    └── README.md
 ```
 
-Nie uwzględniono katalogów generowanych podczas instalacji lub uruchamiania, takich jak `node_modules` i `.next`, ponieważ nie występują w ZIP-ie. Nazwa katalogu głównego odpowiada nazwie w archiwum.
+Katalogi `node_modules` i `.next` powstają lokalnie po zainstalowaniu zależności i uruchomieniu lub zbudowaniu frontendu.
 
 ### 5.3. Najważniejsze pliki i sposób działania
 
@@ -776,11 +800,12 @@ Backend zawiera warstwę HTTP oraz pakiety dziedzinowe i repozytoria SQL. Fronte
 | `database/schema.sql`, `database/seed.sql` | Aktualna definicja 14 tabel i przykładowe dane wydarzeń, ogłoszeń, struktury, historii oraz dokumentów spółdzielni. |
 | `database/migrations/` | Dwanaście plików SQL służących do etapowej rozbudowy starszych baz. |
 | [README.md](README.md) | Instrukcja konfiguracji, uruchomienia i weryfikacji projektu. |
-| [DOKUMENTACJA.md](DOKUMENTACJA.md) | Dokumentacja projektu, funkcjonalności, ról, technologii i instalacji. |
+| [Dokumentacja projektu](#spis-treści) | Funkcje, role, technologie, instalacja oraz wyniki analizy dynamicznej. |
+| [raporty-testow/](raporty-testow/) | Raporty KAN-51–KAN-62, [macierz wymagań][matrix] i [przegląd funkcji][screens]. |
 | [docs/API.md](docs/API.md) | Opis interfejsu HTTP; przy ocenie dostępności operacji rozstrzygający jest router w `app.go`. |
 | [docs/MIGRACJA.md](docs/MIGRACJA.md) | Informacje dotyczące migracji wcześniejszej aplikacji. |
-| [docs/PLAN_PRAC.md](docs/PLAN_PRAC.md) | Plan rozwoju projektu i kolejnych etapów. |
-| [docs/WERYFIKACJA.md](docs/WERYFIKACJA.md) | Dotychczasowy opis weryfikacji i ograniczeń środowiska testowego. |
+| [docs/PLAN_PRAC.md](docs/PLAN_PRAC.md) | Historyczny plan po migracji. Aktualny stan poszczególnych etapów przedstawia [rozdział 2.1](#21-postęp-według-etapów). |
+| [docs/WERYFIKACJA.md](docs/WERYFIKACJA.md) | Historyczne wyniki z 26 października 2026 r. Nowsze wyniki weryfikacji zawierają [KAN-61][qa61] i [KAN-62][qa62]. |
 | [docs/INWESTYCJE_I_CZAT.md](docs/INWESTYCJE_I_CZAT.md) | Kontrakty API inwestycji i czatu, reguły walidacji, publikacji, moderacji i znane ograniczenia. |
 | [docs/WYNIKI.md](docs/WYNIKI.md), `docs/wyniki/` | Raport wcześniejszych testów dynamicznych oraz skrypty testów HTTP i obciążeniowych. Raport dotyczy commitu z 13.12.2026 i nie potwierdza wyników aktualnej paczki. |
 
@@ -938,7 +963,7 @@ Formularz `/login` wysyła e-mail i hasło do `POST /api/auth/login`. Backend od
 
 Dla nieistniejącego adresu wykorzystywany jest zastępczy hash, aby także wykonać kosztowną operację bcrypt. Błędne dane uwierzytelniające dają HTTP 401. Po poprawnym haśle konto `pending` lub `rejected` otrzymuje HTTP 403 z właściwym kodem; sesję otrzymuje jedynie konto `active`.
 
-Hasła nie są zapisane jawnie. W ZIP-ie nie ma implementacji Argon2id ani migracji hashy na Argon2id.
+W bazie przechowywany jest wyłącznie skrót hasła.
 
 **Sesja użytkownika**
 
@@ -970,7 +995,7 @@ Obie role kont wymagają statusu `active` i ważnej sesji. Administrator nie ma 
 
 Wniosek powstaje ze statusem `submitted`. Administrator może zmienić go na `in_progress` lub `rejected`, a z `in_progress` na `closed` lub `rejected`. `closed` i `rejected` są stanami końcowymi. Historia zawiera autora i czas zmiany.
 
-Przekazanie `signature_simulated` zapisuje znacznik czasu symulacji, bez rzeczywistego podpisu ani połączenia z Profilem Zaufanym.
+Przekazanie `signature_simulated: true` zapisuje znacznik czasu symulacji, bez rzeczywistego podpisu ani połączenia z Profilem Zaufanym.
 
 Załączniki trafiają do `request_attachments.payload` jako dane binarne, nie Base64. Backend dopuszcza maksymalnie 3 pliki PDF, PNG lub JPEG, po 5 MiB. Całe żądanie jest ograniczone do 15 MiB + 64 KiB, a część JSON do 32 KiB.
 
@@ -1043,7 +1068,7 @@ W przypadku XAMPP uruchomić usługę MySQL/MariaDB oraz Apache, jeżeli wykorzy
 1. Otworzyć `http://localhost/phpmyadmin`.
 2. Utworzyć pustą bazę `mirmilowo` z porównywaniem `utf8mb4_unicode_ci`.
 3. Wybrać tę bazę w lewym panelu i w zakładce **Import** zaimportować `database/schema.sql`.
-4. Na potrzeby demonstracji zaimportować do tej samej bazy `database/seed.sql`.
+4. Do demonstracji i pełnego zestawu testów Playwright zaimportować do tej samej bazy `database/seed.sql`. Wymagania dotyczące danych testowych wyjaśnia [rozdział 6.7.2](#672-automatyczne-testy-przeglądarkowe-playwright).
 
 Alternatywnie można uruchomić klienta MySQL/MariaDB w PowerShell. Dla typowej instalacji XAMPP polecenie ma postać:
 
@@ -1075,7 +1100,7 @@ Oczekiwany rezultat: 14 tabel oraz `max_allowed_packet` co najmniej 16777216 baj
 
 #### 6.2.2. Nowa baza, migracje i dane testowe
 
-Dla nowej bazy wystarcza `schema.sql` i opcjonalnie `seed.sql`. Nie należy ponownie uruchamiać wszystkich migracji na bazie utworzonej z aktualnego schematu. Przy aktualizacji istniejącej bazy wykonać kopię zapasową, a następnie zastosować wyłącznie brakujące migracje z `database/migrations/` w kolejności numeracji. Migracje mają numery 001–007 i 010–014; w testach stwierdzono, że migracje 011 i 013 nie są idempotentne. Ponowny import `schema.sql` nie aktualizuje istniejących tabel.
+Do uruchomienia pustej aplikacji wystarcza `schema.sql`. Do pokazu oraz pełnego zestawu testów przeglądarkowych należy przygotować także dane demonstracyjne. Nie należy ponownie uruchamiać wszystkich migracji na bazie utworzonej z aktualnego schematu. Przy aktualizacji istniejącej bazy wykonać kopię zapasową, a następnie zastosować wyłącznie brakujące migracje z `database/migrations/` w kolejności numeracji. Migracje mają numery 001–007 i 010–014; w testach stwierdzono, że migracje 011 i 013 nie są idempotentne. Ponowny import `schema.sql` nie aktualizuje istniejących tabel.
 
 Na potrzeby testów i demonstracji zaleca się utworzenie oddzielnej pustej bazy, np. `mirmilowo_demo` albo `mirmilowo_qa`. Należy wówczas wskazać tę samą nazwę w zmiennej `DB_NAME` we wszystkich terminalach używanych do obsługi backendu i kont. Nie należy przeprowadzać pokazów ani testów modyfikujących dane na rzeczywistej bazie użytkowników.
 
@@ -1134,7 +1159,7 @@ Terminal 1 musi pozostać otwarty. W terminalu 2 sprawdzić połączenie backend
 Invoke-RestMethod http://127.0.0.1:8080/api/health
 ```
 
-Oczekiwany wynik: pole `ok` ma wartość `True`. W przypadku zmiany kodu zatrzymać backend kombinacją `Ctrl+C`, ponownie wykonać kompilację i uruchomić serwer. Przy zmianie zmiennych środowiskowych należy ponownie uruchomić proces z nową konfiguracją.
+Przy prawidłowym połączeniu pole `ok` ma wartość `True`. W przypadku zmiany kodu zatrzymać backend kombinacją `Ctrl+C`, ponownie wykonać kompilację i uruchomić serwer. Przy zmianie zmiennych środowiskowych należy ponownie uruchomić proces z nową konfiguracją.
 
 ### 6.4. Tworzenie kont użytkowników
 
@@ -1252,11 +1277,15 @@ Po uruchomieniu komponentów należy:
 4. Odświeżyć stronę i sprawdzić zachowanie ważnej sesji po restarcie backendu.
 5. Wylogować użytkownika i otworzyć w tej samej sesji przeglądarki `http://localhost:3000/api/auth/me`; oczekiwana odpowiedź: `{"user":null}`.
 6. Sprawdzić menu na urządzeniu mobilnym oraz widok dla nieistniejącego adresu.
-7. Wykonać [scenariusz demonstracji](docs/SCENARIUSZ_DEMONSTRACJI.md), obejmujący najważniejsze funkcje gościa, mieszkańca i administratora.
+7. Wykonać [scenariusz demonstracji z rozdziału 6.8.1](#681-demonstracja-aplikacji), obejmujący najważniejsze funkcje gościa, mieszkańca i administratora.
 
 #### 6.7.2. Automatyczne testy przeglądarkowe (Playwright)
 
-Testy należy wykonywać na osobnej bazie, przy działającym backendzie i produkcyjnym frontendzie. Zestaw testowy modyfikuje dane. W nowym oknie PowerShell, w katalogu `frontend`, zainstalować Chromium:
+Testy modyfikują dane. Należy je uruchomić na oddzielnej bazie, przy działającym backendzie i produkcyjnym buildzie frontendu. Do pełnego przebiegu należy zaimportować `database/schema.sql` oraz `database/seed.sql` na pustej bazie i utworzyć konta opisane w rozdziale 6.4.
+
+Sam schemat wystarcza do uruchomienia pustej aplikacji. Test pobierania dokumentów w [routes.spec.ts](frontend/tests/routes.spec.ts) korzysta jednak z rzeczywistych danych. W obu katalogach (`/druki` i `/regulaminy`) oczekuje opublikowanych plików HTML z nagłówkiem `<h1>`. Przy własnych danych testowych trzeba zapewnić równoważną zawartość.
+
+Aby zainstalować Chromium, wykonać poniższe polecenie w nowym oknie PowerShell w katalogu `frontend`.
 
 ```powershell
 npx.cmd playwright install chromium
@@ -1302,7 +1331,28 @@ Pokaz wykorzystuje fikcyjne dane z `database/seed.sql` oraz dane wprowadzone w t
 | Mieszkaniec | Logowanie po akceptacji konta, czat, złożenie wniosku z fikcyjnym załącznikiem i symulacją podpisu, odczyt zmienionego statusu. |
 | Administrator | Akceptacja konta, zarządzanie wydarzeniami, ogłoszeniami, treścią i inwestycjami, moderacja czatu, obsługa wniosków i wiadomości kontaktowych. |
 
-Szczegółowy przebieg pokazu, dane i oczekiwane rezultaty zawiera [scenariusz demonstracji](docs/SCENARIUSZ_DEMONSTRACJI.md). Przykładowy [fikcyjny załącznik PNG](docs/demo/zgloszenie-demo.png) jest gotowy do użycia w module E-mieszkaniec. Udokumentowany przegląd 33 ekranów aktualnej wersji aplikacji znajduje się w [raporcie pokazowym QA](docs/qa/Raport_Przeglad_Funkcji_Mirmilowo.docx).
+**Przebieg pokazu na fikcyjnych danych**
+
+Przed pokazem przygotować oddzielną bazę `mirmilowo_demo` (import schematu i danych demonstracyjnych), ustawić jej nazwę w `DB_NAME` oraz uruchomić produkcyjny frontend i backend zgodnie z punktami 6.2–6.6. Utworzyć aktywne konta `admin@example.test` i `mieszkaniec@example.test`, z różnymi hasłami wpisanymi w terminalu. Przygotować trzy oddzielne profile przeglądarki (gość, administrator, mieszkaniec). Nowe konto do rejestracji: `nowy.mieszkaniec@example.test`. Do wniosku przygotować własny obraz PNG, np. z napisem „DEMO – fikcyjna usterka oświetlenia”, o rozmiarze do 5 MiB. Nie są potrzebne dodatkowe pliki ani skrypty spoza repozytorium.
+
+| Krok | Rola | Czynność i dane demonstracyjne | Oczekiwany rezultat |
+| --- | --- | --- | --- |
+| 1 | Gość | Otworzyć `/`, przejść przez menu i kafelki, sprawdzić widok mobilny. | Dostępna nawigacja do poszczególnych modułów. |
+| 2 | Gość | Otworzyć `/struktura`, `/historia`, `/druki` i `/regulaminy`; pobrać i otworzyć demonstracyjny dokument HTML. | Widoczne informacje i katalogi; początkowe dokumenty z `seed.sql` zawierają nagłówki, nie pełne formularze. |
+| 3 | Gość | Zarejestrować nowe konto z podanym fikcyjnym e-mailem i hasłem; spróbować się zalogować przed akceptacją. | Konto oczekuje na decyzję, logowanie nie tworzy sesji. |
+| 4 | Administrator / mieszkaniec | Zalogować się przez `/login`, zatwierdzić nowe konto w `/admin/uzytkownicy`, następnie zalogować się jako zatwierdzony mieszkaniec. Spróbować otworzyć panel administratora jako mieszkaniec. | Aktywne konto uzyskuje dostęp do funkcji mieszkańca, ale nie do operacji administracyjnych. |
+| 5 | Administrator / gość | W `/admin/tresci` dodać wpis historii „DEMO – Rozwój osiedla”, rok 2026, opis fikcyjny, zapisać. W katalogu „Druki” dodać dokument „DEMO – Wzór zgłoszenia awarii”, kategoria DEMO, przeznaczenie fikcyjne, wybierając istniejący plik `frontend/public/dokumenty/druk-zgloszenie-awarii.html`; opublikować. | Uzupełniony wpis historii i pełniejszy wzór dokumentu są dostępne w `/historia` oraz `/druki`. |
+| 6 | Administrator / gość | W `/admin/wydarzenia` dodać i opublikować „DEMO – Warsztaty osiedlowe”, opis i fikcyjną lokalizację, datę w przyszłym miesiącu, godz. 17:00–19:00. Otworzyć `/imprezy` jako gość. | Wydarzenie widoczne na liście nadchodzących imprez i w szczegółach. |
+| 7 | Administrator / gość | W `/admin/ogloszenia` utworzyć i opublikować przetarg „DEMO – Remont chodnika” z przyszłym terminem i statusem „Ogłoszony”, oraz ofertę „DEMO – Lokal”, 40 m², 1500 zł/mies., dostępna, fikcyjny kontakt `biuro@example.test`. Otworzyć `/przetargi` i `/wynajem`, użyć filtrów. | Obie oferty widoczne publicznie, filtry ograniczają wyniki. |
+| 8 | Gość | Otworzyć `/kalendarz`, przejść do miesiąca z nowymi wpisami, wybrać filtry wydarzeń i terminów przetargów. | Widoczne opublikowane wydarzenie i termin przetargu; pozostałych kategorii kalendarz nie obsługuje. |
+| 9 | Administrator / gość | W `/admin/inwestycje` utworzyć „DEMO – Modernizacja oświetlenia”, opis, status „W realizacji”, postęp 40%, opublikować i zmienić postęp na 75%. Otworzyć `/inwestycje` jako gość. | Widoczna opublikowana inwestycja z postępem 75%. Dane startowe nie zawierają inwestycji. |
+| 10 | Mieszkaniec / administrator | W `/czat` wysłać „DEMO – Kiedy odbędą się warsztaty?”. W `/admin/czat` ukryć wiadomość, następnie ją przywrócić. W razie potrzeby ponownie otworzyć widok czatu. | Wiadomość trafia do historii; moderacja zmienia publiczną widoczność bez usuwania zapisu z bazy. |
+| 11 | Mieszkaniec | W `/wnioski/nowy` wybrać „Awaria lub naprawa”, temat „DEMO – Oświetlenie klatki A”, opis fikcyjny, dodać własny PNG, zaznaczyć symulację podpisu i wysłać. | Wniosek otrzymuje numer i status „Wysłany”; w szczegółach widoczne są dane i załącznik. |
+| 12 | Administrator / mieszkaniec | W `/admin/wnioski` otworzyć wniosek, pobrać załącznik, zmienić status na „W trakcie”, następnie „Zakończony”. Mieszkaniec odświeża `/wnioski` lub szczegóły swojej sprawy. W osobnej sesji wcześniej utworzonego mieszkańca spróbować otworzyć adres tego wniosku i jego załącznika. | Mieszkaniec widzi zmieniony status i historię; cudze wnioski i załączniki pozostają niedostępne. |
+| 13 | Gość / administrator | W `/kontakt` wysłać wiadomość: Jan Testowy, `kontakt@example.test`, temat „DEMO – Pytanie o warsztaty”, treść fikcyjna. W `/admin/wiadomosci` oznaczyć wiadomość jako obsłużoną. | Wiadomość zostaje zapisana w skrzynce administratora i uzyskuje status „Obsłużona”; formularz nie wysyła e-maila. |
+| 14 | Mieszkaniec | Odświeżyć stronę po restarcie backendu (w ramach ważności sesji), wylogować się i ponownie otworzyć chroniony widok. | Sesja pozostaje ważna po restarcie, a po wylogowaniu dostęp wymaga ponownego logowania. |
+
+Przed powtórzeniem pokazu użyć świeżej bazy demonstracyjnej lub nowych, unikalnych adresów i tytułów. Powyższe kroki opisują oczekiwane rezultaty, nie są deklaracją ponownego wykonania scenariusza. Przegląd 33 ekranów wersji `8bd4087` dokumentuje [raport przeglądu funkcji][screens].
 
 #### 6.8.2. Wynik niezależnej próby instalacji
 
@@ -1321,9 +1371,9 @@ Szczegółowy przebieg pokazu, dane i oczekiwane rezultaty zawiera [scenariusz d
 | Playwright | 46 zaliczonych, 1 pominięty z powodu braku danych drugiego mieszkańca. |
 | Nieistniejąca strona | Wyświetla widok błędu 404, lecz zwraca HTTP 200 (B-62-1). |
 
-Próba zakończyła się z uwagami; uruchomienie aplikacji nie wymagało modyfikacji kodu. W niniejszej instrukcji uwzględniono zgłoszone braki D-62-1 (zmienne drugiego mieszkańca) i D-62-2 (nieaktualne informacje o pracy z repozytorium). Wyniki odnoszą się do instalacji wykonanej przez QA według wcześniejszego README; nie przedstawia się uzupełnionej instrukcji jako ponownie zweryfikowanej w niezależnej próbie. Wykryty błąd kodu HTTP 404 pozostaje usterką aplikacji opisaną w rozdziale 7.
+W KAN-62 aplikację uruchomiono bez zmiany kodu. Oprócz osobnej bazy i tymczasowego ustawienia limitu pakietu użyto skryptu do wpisania hasła w konsoli oraz zainstalowanej przeglądarki wskazanej przez `E2E_CHROMIUM_PATH`. Raport dotyczy wcześniejszej wersji instrukcji w README. W aktualnej instrukcji uwzględniono sposób pobrania projektu oraz dane drugiego mieszkańca (rozdziały 6.1, 6.4 i 6.7.2). Zespół QA nie odnotował ponownego przebiegu według tej rozszerzonej instrukcji.
 
-**Dowód:** [raport KAN-62 – instalacja na czystym stanowisku](docs/qa/KAN-62_Raport_czyste_stanowisko.docx).
+**Dowód:** [raport KAN-62 – instalacja na czystym stanowisku](raporty-testow/KAN-62_Raport_czyste_stanowisko.docx).
 
 ## 7. Analiza dynamiczna aplikacji
 
@@ -1331,21 +1381,23 @@ Analiza dynamiczna obejmuje weryfikację działania aplikacji podczas wykonywani
 
 ### 7.1. Cel, zakres i środowisko testowe
 
-Badania objęły testy jednostkowe, integracyjne, funkcjonalne, wydajnościowe, debugowanie oraz ocenę narzędzi wspierających analizę. Wykorzystano testy autorów aplikacji i dodatkowy pakiet QA. Sprawdzano zachowania poprawne, błędne dane, wartości graniczne, kontrolę dostępu, współbieżność, awarie oraz instalację od podstaw.
+Badania objęły testy jednostkowe, integracyjne, funkcjonalne, wydajnościowe, debugowanie oraz ocenę narzędzi. Rozdziały 7.2–7.7 odpowiadają kolejno punktom 2–7 sekcji „Treści programowe” sylabusa. Wykorzystano testy autorów i dodatkowy pakiet QA. Sprawdzano zachowania poprawne, błędne dane, wartości graniczne, kontrolę dostępu, współbieżność, awarie oraz instalację od podstaw.
 
 #### 7.1.1. Wersje aplikacji i etapy weryfikacji
 
 | Wersja | Data badań / raportu | Zakres i uwagi |
 | --- | --- | --- |
-| v1 i v2 (`2d2ddfd` – v2 z 4.11.2026) | Wcześniejsze rundy | Historyczne zestawy API: 82 i 26 przypadków. Punkty odniesienia do regresji, nie wyniki końcowej wersji. |
+| v1 i v2 (wersja `2d2ddfd` dla v2) | Wcześniejsze rundy | Historyczne zestawy API obejmują odpowiednio 82 i 26 przypadków. Wyniki ich ponownego uruchomienia opisano w rozdziale 7.3.3. |
 | `db39d55` | 1.12.2026 | Przebieg bazowy KAN-51; lokalna korekta dwóch błędnych ścieżek plików Go, bez zmian logiki. |
 | `4cf1be6` | 14.12.2026 | Większość testów KAN-52–KAN-60; wersja wybrana ze względu na błąd kompilacji nowszego main. |
 | `67b32e8` | 14.12.2026 | Kod z 13.12.2026; brak poprawnych handlerów HTTP czatu. W KAN-57 osobno testowano jego repozytorium danych; w raporcie `docs/WYNIKI.md` użyto kopii z pustymi handlerami. |
 | `8bd4087` | 16.12.2026 | Końcowa regresja KAN-61, instalacja KAN-62 i przegląd 33 ekranów w produkcyjnym buildzie. Kod z 15.12.2026, kompilujący się bez korekt. |
 
-Punktem odniesienia dla końcowej oceny jest `8bd4087`. Wyniki starszych przebiegów służą do przedstawienia przebiegu badań i efektów optymalizacji. Archiwum projektu bez metadanych Git nie pozwala samodzielnie potwierdzić identyfikatora commitu; wyniki przypisano do wersji wskazanych przez wykonawców testów.
+Ostatnia udokumentowana regresja i próba instalacji dotyczą `8bd4087`. Porównano zawartość dwóch archiwów źródłowych oznaczonych w metadanych ZIP pełnymi identyfikatorami `8bd40877f79c4a87ccf19201043170d9aba4fefd` i `f6cdeaf7105fb49cf58f162461fea40b704b3b11`. Pierwsze zawiera 169 plików, drugie 184. Wszystkie 157 plików w `backend/`, `frontend/` i `database/` są identyczne bajtowo; spośród pozostałych plików zmieniono tylko `DOKUMENTACJA.md`, a w `raporty-testow/` dodano 15 plików. Nie usunięto żadnego pliku. Wyniki badań nadal odnoszą się do testowanego `8bd4087`. Porównanie archiwów potwierdza zgodność kodu, nie zastępuje nowej regresji ani sprawdzenia instalacji na `f6cdeaf`.
 
-**Korekta historycznego podsumowania v2:** zgodnie z uwagą do tabeli 7.3 tego raportu należy rozróżnić 7 wymagań spełnionych, 1 niespełnione i 1 niezweryfikowane, czyli 7/9 spełnionych, a nie 8/9. Oryginalna tabela v2 nie jest dostępna w załączonym materiale, dlatego nie odtwarzano jej poszczególnych wierszy. Wyniku tego nie łączy się z aktualną macierzą 52 wymagań.
+Historyczne podsumowanie v2 nie stanowi części aktualnej macierzy. Według uwagi do tabeli 7.3 raportu v2 rozkład wynosi 7 wymagań spełnionych, 1 niespełnione i 1 niezweryfikowane (7/9, nie 8/9). Oryginału tabeli nie ma w repozytorium, dlatego jest to wyjaśnienie rozbieżności, a nie niezależnie potwierdzony wynik.
+
+Identyfikatory KAN odnoszą się do zadań w Jirze, TS do scenariuszy w [macierzy][matrix], a F1–F11 do grup funkcji portalu. W tabelach z wynikami rozróżniono wyniki poszczególnych przebiegów i zbiorczy stan macierzy.
 
 #### 7.1.2. Środowisko, konfiguracja i dane
 
@@ -1362,7 +1414,7 @@ W końcowej instalacji KAN-62 zastosowano świeży klon `8bd4087`, pustą pamię
 
 Konfiguracja projektu deklaruje Go 1.26.0 w `backend/go.mod`, Next.js 16.4.6, React 19.3.1, TypeScript 5.9.3 i Playwright 1.64.1 w `frontend/package.json`. Są to wersje zależności projektu, a nie automatycznie wersje wszystkich środowisk testowych.
 
-Dane były fikcyjne. W badaniach wykorzystywano konta gościa, administratora, co najmniej dwóch aktywnych mieszkańców oraz konta oczekujące i odrzucone. Oddzielne konta umożliwiały sprawdzanie izolacji danych. Bazy zasilano `schema.sql`, `seed.sql` i danymi przygotowanymi do konkretnych prób. Wydajność mierzono na rozszerzonym zbiorze opisanym w punkcie 7.5. Nie publikowano haseł ani tokenów sesji.
+Do badań użyto fikcyjnych danych. Sprawdzono dostęp gościa i administratora oraz zachowanie aplikacji dla co najmniej dwóch aktywnych mieszkańców i dla kont oczekujących lub odrzuconych. Oddzielne konta umożliwiały sprawdzanie izolacji danych. Bazy zasilano `schema.sql`, `seed.sql` i danymi przygotowanymi do konkretnych prób. Wydajność mierzono na rozszerzonym zbiorze opisanym w punkcie 7.5. Nie publikowano haseł ani tokenów sesji.
 
 #### 7.1.3. Zasady oceny
 
@@ -1372,7 +1424,7 @@ Dane były fikcyjne. W badaniach wykorzystywano konta gościa, administratora, c
 - **Błąd testu** – niepowodzenie wynika z konstrukcji testu, a nie potwierdzonego defektu aplikacji.
 - **Nie wykonano / pominięty** – nie uzyskano wyniku, np. z powodu braku danych lub konfiguracji.
 
-Nie sumuje się testów jednostkowych, integracyjnych, przypadków API, przebiegów Playwright i scenariuszy macierzy w jedną liczbę. Mogą one sprawdzać to samo zachowanie na różnych poziomach lub w kolejnych wersjach. Raporty i macierz wyników znajdują się w [załącznikach QA](docs/qa/README.md).
+Testy jednostkowe, integracyjne, przypadki API, przebiegi Playwright i scenariusze macierzy mogą sprawdzać to samo zachowanie na różnych poziomach lub w kolejnych wersjach. Z tego powodu wyniki podano oddzielnie. [Raporty QA](raporty-testow/) i [macierz wymagań][matrix] dokumentują przebieg badań.
 
 ### 7.2. Testy jednostkowe
 
@@ -1484,14 +1536,16 @@ Testy funkcjonalne sprawdzają zachowanie aplikacji z perspektywy użytkownika. 
 
 Scenariusze obejmują 25 przypadków pozytywnych, 17 negatywnych, 10 bezpieczeństwa, 4 UI, 2 instalacyjne, 1 wydajnościowy oraz 1 regresyjny. Każde z 52 wymagań posiada co najmniej jeden scenariusz, co oznacza 100% pokrycia zaplanowanymi scenariuszami, nie 100% zaliczenia ani pokrycia kodu.
 
-Zautomatyzowano ważne ścieżki w Playwright (`frontend/tests/`, dziewięć plików `.spec.ts`). Konfiguracja `playwright.config.ts` wskazuje m.in. pojedynczego pracownika, limit 30 s i strefę `Europe/Warsaw`. Testy z prawdziwymi kontami wymagają zmiennych `E2E_ADMIN_EMAIL/PASSWORD`, `E2E_RESIDENT_EMAIL/PASSWORD` oraz – dla izolacji dwóch mieszkańców – `E2E_OTHER_RESIDENT_EMAIL/PASSWORD`. Uruchomienie z katalogu `frontend`: `npm run test:e2e`. Hasła przekazuje się lokalnie, bez zapisywania w repozytorium.
+W katalogu [frontend/tests/](frontend/tests/) znajduje się dziewięć plików `.spec.ts`. Część testów Playwright korzysta z rzeczywistego API. Inne izolują interfejs za pomocą przygotowanych odpowiedzi, np. w [testach czatu](frontend/tests/chat.spec.ts) i [testach inwestycji](frontend/tests/investments.spec.ts). Wynik zestawu obejmuje oba rodzaje prób.
+
+Konfiguracja `playwright.config.ts` przewiduje jeden proces roboczy, limit 30 s i strefę `Europe/Warsaw`. [Instrukcja uruchomienia](#672-automatyczne-testy-przeglądarkowe-playwright) opisuje przygotowanie danych, kont administratora i dwóch mieszkańców oraz wymaganych zmiennych środowiskowych. Testy uruchamia się poleceniem `npm run test:e2e` w katalogu `frontend`.
 
 #### 7.4.2. Zakres i wyniki scenariuszy
 
 | Obszar | ID scenariuszy z macierzy – przykłady | Weryfikowany rezultat | Zaliczone / wszystkie |
 | --- | --- | --- | ---: |
 | F1. Konta, role i bezpieczeństwo | TS-010…015 | Rejestracja, akceptacja, granice hasła, sesje, uprawnienia. | 14/14 |
-| F2. Nawigacja | TS-001, TS-002 | Strona główna, kafelki, trasy i układ mobilny. | 5/5 |
+| F2. Nawigacja | TS-001, TS-002, TS-005 | Strona główna, kafelki, trasy i układ mobilny. | 5/5 |
 | F3. Struktura i historia | TS-020, TS-021 | Dane demonstracyjne po instalacji i możliwość edycji. | 2/2 |
 | F4. Wydarzenia | TS-022…028 | Listy, daty, publikacja, edycja i pozostałe operacje. | 7/7 |
 | F5. Przetargi i wynajem | TS-029…033 | Filtry, szczegóły, dokumenty przetargowe, zarządzanie. | 5/5 |
@@ -1504,7 +1558,16 @@ Zautomatyzowano ważne ścieżki w Playwright (`frontend/tests/`, dziewięć pli
 | Jakość i instalacja | TS-054…058, TS-060 | Obciążenie, awaria bazy, instalacja, migracje, regresja i fikcyjne dane. | 5/6 |
 | **Razem** | **TS-001…060** | | **57/60 (95%)** |
 
-Tabela przedstawia najnowszy stan zaktualizowanej macierzy, a nie 60 nowych testów wykonanych w pojedynczym przebiegu. Część scenariuszy zachowuje dowody starszych wersji. KAN-61 podaje 56/60 i 47/52 wdrożonych wymagań przed próbą instalacji. KAN-62 podnosi wynik scenariuszy do 57/60 po zaliczeniu instalacji TS-056. W dostarczonym arkuszu 48 wymagań oznaczono jako zaimplementowane, 3 częściowe i 1 brakujące; nagłówek arkusza nadal wskazuje starszą datę. Przyjęto aktualne wartości wierszy, bez zmieniania danych historycznych raportów.
+**Jak czytać wynik 57/60**
+
+Wartości w tabeli pochodzą z [macierzy wymagań][matrix]. Przed próbą instalacji [KAN-61][qa61] podawał 56/60 zaliczonych scenariuszy oraz 47/52 wdrożonych wymagań. Po zaliczeniu instalacji TS-056 w [KAN-62][qa62] liczba zaliczonych scenariuszy wzrosła do 57. W arkuszu „Macierz” 48 wymagań ma status „Zaimplementowane”, trzy są częściowe (CAL-02, NFR-04 i NFR-06), a jednego brakuje (CAL-03).
+
+Kolumna „Wersja / uwagi” w arkuszu „Scenariusze” wskazuje `8bd4087` przy 15 pozycjach, `4cf1be6` przy 42, a `2d2ddfd` przy dwóch. Jedna pozycja jest zablokowana. Wynik zbiorczy obejmuje zatem kilka wersji. Zakres ponownie wykonanych testów opisuje osobno KAN-61.
+
+- **TS-005 – obsługa nieznanych adresów.** W zestawieniu F2 uwzględniono zaliczenie z wersji `2d2ddfd`. W KAN-62 dla `8bd4087` odnotowano widok 404 z kodem HTTP 200 (B-62-1). Wynik 5/5 w wierszu F2 wymaga ponownego potwierdzenia na wersji przekazywanej do oceny.
+- **TS-058 – zestaw automatyczny.** Macierz wskazuje zaliczenie podstawowych testów Go i Playwright. Cztery dodatkowe testy QA odtwarzające błędy B-58-1, B-58-2 i B-58-3 pozostały niezaliczone. Wyniki tych prób przedstawia [rozdział 7.3.3](#733-wyniki-testów-api-i-integracji).
+
+**Scenariusze oznaczone w macierzy jako niezaliczone lub zablokowane**
 
 | Scenariusz niezaliczony / zablokowany | Stan | Przyczyna |
 | --- | --- | --- |
@@ -1696,8 +1759,8 @@ Podstawowymi kryteriami doboru były zgodność z technologiami projektu, powtar
 | Integracja z bazą | 16/16 głównych testów; 4 niezaliczone przypadki defektów. |
 | Integracja czatu | 4/4 w KAN-61. |
 | Playwright | 47/47 w dwóch przebiegach KAN-61; KAN-62: 46 zaliczonych, 1 pominięty. |
-| Macierz wymagań | 48/52 zaimplementowane, 3 częściowe, 1 brak. |
-| Macierz scenariuszy | 57/60 zaliczonych (95%), 2 niezaliczone, 1 zablokowany; stan po KAN-62. |
+| Macierz wymagań | 48 z 52 wymagań wdrożono w całości, 3 częściowo, a 1 pozostaje niezrealizowane. |
+| Macierz scenariuszy | 57/60 zaliczonych (95%), 2 niezaliczone i 1 zablokowany. Zestawienie obejmuje różne wersje. Zastrzeżenia do TS-005 i TS-058 podano w [rozdziale 7.4.2](#742-zakres-i-wyniki-scenariuszy). |
 | Wydajność | Historycznie p95 list ≤ 39 ms przy 50 klientach; końcowa regresja puli 50/100 klientów bez błędów. |
 | Instalacja | KAN-62: uruchomienie świeżego klonu według README przy już zainstalowanych Go, Node.js i XAMPP; zaliczone z uwagami. |
 | Demonstracja | 33/33 ekranów zweryfikowanych na produkcyjnym buildzie `8bd4087`. |
@@ -1706,25 +1769,28 @@ Analiza potwierdza działanie głównych funkcji aplikacji i współpracę jej w
 
 Najważniejsze dalsze działania:
 
-1. Wdrożyć i ponownie zweryfikować poprawki B-58-1 i B-59-1; uzupełnić walidację plików dokumentów.
+1. Wdrożyć i ponownie zweryfikować poprawki B-58-1 i B-59-1 oraz uzupełnić walidację plików dokumentów.
 2. Usunąć problemy z ponownym wykonywaniem migracji 011 i 013.
 3. Uzupełnić brakujące kategorie i wpisy kalendarza oraz poprawić jego legendę i pobieranie danych.
-4. Zaktualizować trzy przypadki API `kan55`, rozszerzyć pokrycie testami nowych modułów i sprawdzić kod HTTP nieistniejących stron.
-5. Uzupełnić instrukcję testową o zmienne drugiego mieszkańca i po zmianach powtórzyć regresję na jednej, jednoznacznie oznaczonej wersji.
+4. Zaktualizować trzy przypadki API `kan55`, rozszerzyć pokrycie testami nowych modułów i ponownie sprawdzić TS-005, w tym rzeczywisty kod HTTP dla nieistniejącej strony.
+5. Po zmianach przeprowadzić regresję na jednej, jednoznacznie oznaczonej wersji, z ustawionymi danymi wszystkich trzech kont testowych (rozdział 6.7.2), i zaktualizować macierz.
 
-**Materiały dowodowe:** pełna lista raportów i macierz znajdują się w [indeksie załączników QA](docs/qa/README.md). Oryginalne raporty zawierają zestawienia wyników, wybrane fragmenty logów oraz zrzuty ekranów. Nie dostarczono osobno kompletu surowych logów z katalogów `wyniki_KAN-*`, całego zewnętrznego pakietu `testy_qa/pakiet`, plików proponowanych patchy ani oryginalnych raportów v1/v2. Nie przypisuje się im fikcyjnych ścieżek ani nie przedstawia jako załączonych dowodów. Po ich udostępnieniu można uzupełnić załączniki i odnośniki do poszczególnych przebiegów.
+**Materiały do weryfikacji**
 
-[qa51]: docs/qa/KAN-51_Raport_wersja_bazowa.docx
-[qa52]: docs/qa/KAN-52_Raport_regresja_BUG-08-13.docx
-[qa53]: docs/qa/KAN-53_Raport_macierz_wymagan.docx
-[qa54]: docs/qa/KAN-54_Raport_konta_i_role.docx
-[qa55]: docs/qa/KAN-55_Raport_moduly_publiczne.docx
-[qa56]: docs/qa/KAN-56_Raport_e-mieszkaniec.docx
-[qa57]: docs/qa/KAN-57_Raport_czat_i_kalendarz.docx
-[qa58]: docs/qa/KAN-58_Raport_testy_i_integracja.docx
-[qa59]: docs/qa/KAN-59_Raport_wydajnosc.docx
-[qa60]: docs/qa/KAN-60_Raport_debugowanie.docx
-[qa61]: docs/qa/KAN-61_Raport_regresja_8bd4087.docx
-[qa62]: docs/qa/KAN-62_Raport_czyste_stanowisko.docx
-[matrix]: docs/qa/KAN-53_Macierz_wymagan.xlsx
-[screens]: docs/qa/Raport_Przeglad_Funkcji_Mirmilowo.docx
+W [katalogu raportów](raporty-testow/) znajdują się raporty [KAN-51][qa51]–[KAN-62][qa62], [macierz wymagań][matrix] i [przegląd funkcji][screens]. Raporty zawierają zestawienia wyników, wybrane fragmenty logów oraz zrzuty ekranów. Zestaw nie obejmuje pełnego zewnętrznego pakietu `testy_qa/pakiet`, kompletu surowych logów `wyniki_KAN-*`, osobnych plików poprawek ani pierwotnych raportów v1 i v2. Odtworzenie wszystkich dodatkowych prób QA wymaga dostępu do odpowiednich skryptów i danych.
+
+[qa51]: raporty-testow/KAN-51_Raport_wersja_bazowa.docx
+[qa52]: raporty-testow/KAN-52_Raport_regresja_BUG-08-13.docx
+[qa53]: raporty-testow/KAN-53_Raport_macierz_wymagan.docx
+[qa54]: raporty-testow/KAN-54_Raport_konta_i_role.docx
+[qa55]: raporty-testow/KAN-55_Raport_moduly_publiczne.docx
+[qa56]: raporty-testow/KAN-56_Raport_e-mieszkaniec.docx
+[qa57]: raporty-testow/KAN-57_Raport_czat_i_kalendarz.docx
+[qa58]: raporty-testow/KAN-58_Raport_testy_i_integracja.docx
+[qa59]: raporty-testow/KAN-59_Raport_wydajnosc.docx
+[qa60]: raporty-testow/KAN-60_Raport_debugowanie.docx
+[qa61]: raporty-testow/KAN-61_Raport_regresja_8bd4087.docx
+[qa62]: raporty-testow/KAN-62_Raport_czyste_stanowisko.docx
+[matrix]: raporty-testow/KAN-53_Macierz_wymagan.xlsx
+[screens]: raporty-testow/Raport_Przeglad_Funkcji_Mirmilowo.docx
+
