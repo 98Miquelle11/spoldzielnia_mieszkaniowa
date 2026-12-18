@@ -14,8 +14,6 @@
 
 **Stan realizacji** — zakończono etapy 1–6, 8, 10 i 11. Etap 9 zakończono z uwagami. Etapy 7 i 12 zrealizowano częściowo.
 
-**Wersja projektu:** `f6cdeaf` — kod aplikacji identyczny z wersją `8bd4087` (porównanie zawartości obu archiwów, zob. [rozdział 7.1.1](#711-wersje-aplikacji-i-etapy-weryfikacji)).
-
 **Weryfikacja:** ostatnia udokumentowana regresja i próba instalacji dotyczą wersji `8bd4087` z 15 grudnia 2026 r. Raporty sporządzono 16 grudnia 2026 r. Zbiorcza macierz obejmuje także wcześniejsze wersje.
 
 [Uruchomienie](#6-instalacja-i-uruchamianie) • [Pokaz aplikacji](#681-demonstracja-aplikacji) • [Wyniki i ograniczenia](#78-podsumowanie-wyników-analizy-dynamicznej) • [Raporty QA](raporty-testow/) • [Macierz wymagań][matrix]
