@@ -10,7 +10,7 @@
 
 **Technologie:** Go 1.26+, Next.js, React, TypeScript, Node.js 20.9+, MySQL 8 / MariaDB
 
-**Zespół:** 12 osób  
+**Zespół:** 13 osób  
 
 **Stan realizacji** — zakończono etapy 1–6, 8, 10 i 11. Etap 9 zakończono z uwagami. Etapy 7 i 12 zrealizowano częściowo.
 
